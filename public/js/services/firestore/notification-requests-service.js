@@ -265,20 +265,7 @@ export async function openNotificationRequest(notificationId) {
     ""
   ).trim();
 
-  if (requestId) {
-    const reqSnap = await getDoc(doc(db, "requests", requestId));
-    const req = reqSnap.exists() ? reqSnap.data() : {};
-    const alreadyOpened = req.status === "in_progress";
-    if (!alreadyOpened) {
-      await updateDoc(doc(db, "requests", requestId), {
-        history: arrayUnion({
-          action: "Opened",
-          by: session.displayName || session.email || "",
-          at: Date.now(),
-        }),
-      }).catch(() => {});
-    }
-  }
+  // History is written by markRequestInProgress. Do not write here.
 }
 
 export async function markNotificationInProgress(notificationId) {

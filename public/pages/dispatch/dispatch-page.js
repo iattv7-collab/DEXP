@@ -387,16 +387,6 @@ function renderRequestHistory(request) {
 
   if (Array.isArray(request.history)) {
     request.history.forEach((step) => {
-      const action = String(step.action || "").toLowerCase();
-      const already =
-        (action.includes("open") && (request.openedByName || request.startedByName)) ||
-        (action.includes("cancel") && request.cancelledByName) ||
-        (action.includes("complet") && request.completedByName) ||
-        (action.includes("force") && request.forceFinished) ||
-        (action.includes("sent to") && request.reopenedByName);
-
-      if (already) return;
-
       steps.push({
         at: step.at || 0,
         text:
