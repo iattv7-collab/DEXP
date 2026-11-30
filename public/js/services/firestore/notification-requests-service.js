@@ -2,6 +2,7 @@
 // Central Firestore service for DEXP notification requests.
 
 import {
+  arrayUnion,
   collection,
   doc,
   getDoc,
@@ -254,6 +255,25 @@ export async function openNotificationRequest(notificationId) {
       updatedBy: session.uid,
     });
   });
+
+  const snap = await getDoc(notificationRef);
+  const data = snap.exists() ? snap.data() : {};
+  const requestId = String(
+    data.data?.requestId ||
+    data.routeParams?.requestId ||
+    data.sourceId ||
+    ""
+  ).trim();
+
+  if (requestId) {
+    await updateDoc(doc(db, "requests", requestId), {
+      history: arrayUnion({
+        action: "Opened",
+        by: session.displayName || session.email || "",
+        at: Date.now(),
+      }),
+    }).catch(() => {});
+  }
 }
 
 export async function markNotificationInProgress(notificationId) {

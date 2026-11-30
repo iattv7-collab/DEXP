@@ -323,76 +323,102 @@ function renderRequestHistory(request) {
   const steps = [];
 
   if (request.createdAtMs) {
-    steps.push(
-      "Created by " +
-      escapeHtml(request.requestedByName || "someone") +
-      " at " +
-      escapeHtml(formatDateTime(request.createdAtMs)),
-    );
+    steps.push({
+      at: request.createdAtMs,
+      text:
+        "Created by " +
+        escapeHtml(request.requestedByName || "someone") +
+        " at " +
+        escapeHtml(formatDateTime(request.createdAtMs)),
+    });
   }
   if (request.openedByName || request.startedByName) {
-    steps.push(
-      "Opened by " +
-      escapeHtml(request.openedByName || request.startedByName || "") +
-      " at " +
-      escapeHtml(formatDateTime(request.openedAtMs || request.startedAtMs)),
-    );
+    steps.push({
+      at: request.openedAtMs || request.startedAtMs || 0,
+      text:
+        "Opened by " +
+        escapeHtml(request.openedByName || request.startedByName || "") +
+        " at " +
+        escapeHtml(formatDateTime(request.openedAtMs || request.startedAtMs)),
+    });
   }
   if (request.completedAtMs || request.completedByName) {
     if (request.forceFinished) {
-      steps.push(
-        "Force finished by " +
-        escapeHtml(request.forceFinishedByName || request.completedByName || "") +
-        " at " +
-        escapeHtml(formatDateTime(request.forceFinishedAtMs || request.completedAtMs)),
-      );
+      steps.push({
+        at: request.forceFinishedAtMs || request.completedAtMs || 0,
+        text:
+          "Force finished by " +
+          escapeHtml(request.forceFinishedByName || request.completedByName || "") +
+          " at " +
+          escapeHtml(formatDateTime(request.forceFinishedAtMs || request.completedAtMs)),
+      });
     } else {
-      steps.push(
-        "Completed by " +
-        escapeHtml(request.completedByName || "") +
-        " at " +
-        escapeHtml(formatDateTime(request.completedAtMs)),
-      );
+      steps.push({
+        at: request.completedAtMs || 0,
+        text:
+          "Completed by " +
+          escapeHtml(request.completedByName || "") +
+          " at " +
+          escapeHtml(formatDateTime(request.completedAtMs)),
+      });
     }
   }
   if (request.cancelledAtMs || request.cancelledByName) {
-    steps.push(
-      "Cancelled by " +
-      escapeHtml(request.cancelledByName || "") +
-      " at " +
-      escapeHtml(formatDateTime(request.cancelledAtMs)),
-    );
+    steps.push({
+      at: request.cancelledAtMs || 0,
+      text:
+        "Cancelled by " +
+        escapeHtml(request.cancelledByName || "") +
+        " at " +
+        escapeHtml(formatDateTime(request.cancelledAtMs)),
+    });
   }
   if (request.reopenedAtMs || request.reopenedByName) {
-    steps.push(
-      "Sent to valets by " +
-      escapeHtml(request.reopenedByName || "Dispatch") +
-      " at " +
-      escapeHtml(formatDateTime(request.reopenedAtMs)) +
-      " (marked overdue)",
-    );
+    steps.push({
+      at: request.reopenedAtMs || 0,
+      text:
+        "Sent to valets by " +
+        escapeHtml(request.reopenedByName || "Dispatch") +
+        " at " +
+        escapeHtml(formatDateTime(request.reopenedAtMs)) +
+        " (marked overdue)",
+    });
   }
 
   if (Array.isArray(request.history)) {
     request.history.forEach((step) => {
-      steps.push(
-        escapeHtml(step.action || "") +
-        " — " +
-        escapeHtml(step.by || "") +
-        " — " +
-        escapeHtml(formatDateTime(step.at))
-      );
+      const action = String(step.action || "").toLowerCase();
+      const already =
+        (action.includes("open") && (request.openedByName || request.startedByName)) ||
+        (action.includes("cancel") && request.cancelledByName) ||
+        (action.includes("complet") && request.completedByName) ||
+        (action.includes("force") && request.forceFinished) ||
+        (action.includes("sent to") && request.reopenedByName);
+
+      if (already) return;
+
+      steps.push({
+        at: step.at || 0,
+        text:
+          escapeHtml(step.action || "") +
+          " — " +
+          escapeHtml(step.by || "") +
+          " — " +
+          escapeHtml(formatDateTime(step.at)),
+      });
     });
   }
 
+  steps.sort((a, b) => (a.at || 0) - (b.at || 0));
+
   if (!steps.length) {
-    steps.push("No history yet.");
+    steps.push({ at: 0, text: "No history yet." });
   }
 
   return (
     '<tr class="dispatch-history-row">' +
     '<td colspan="6" class="dispatch-history-panel">' +
-    steps.map((s) => '<div class="step">' + s + "</div>").join("") +
+    steps.map((s) => '<div class="step">' + s.text + "</div>").join("") +
     "</td></tr>"
   );
 }
