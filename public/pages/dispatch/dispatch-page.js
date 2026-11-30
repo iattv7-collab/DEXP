@@ -332,16 +332,7 @@ function renderRequestHistory(request) {
         escapeHtml(formatDateTime(request.createdAtMs)),
     });
   }
-  if (request.openedByName || request.startedByName) {
-    steps.push({
-      at: request.openedAtMs || request.startedAtMs || 0,
-      text:
-        "Opened by " +
-        escapeHtml(request.openedByName || request.startedByName || "") +
-        " at " +
-        escapeHtml(formatDateTime(request.openedAtMs || request.startedAtMs)),
-    });
-  }
+
   if (request.completedAtMs || request.completedByName) {
     if (request.forceFinished) {
       steps.push({

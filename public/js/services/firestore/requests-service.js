@@ -195,6 +195,11 @@ export async function createRequest({
     cancelledByName: "",
   });
 
+  const requestTime = new Date().toLocaleTimeString([], {
+    hour: "numeric",
+    minute: "2-digit",
+  });
+
   const notification = await createNotificationRequest({
     module: "requests",
     eventType: requestType,
@@ -202,7 +207,7 @@ export async function createRequest({
     targetType: NOTIFICATION_TARGET_TYPE.GROUP,
     targetGroupId,
 
-    title: title || "New Request",
+    title: (title || "New Request") + " · " + requestTime,
     message,
 
     route,
