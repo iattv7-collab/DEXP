@@ -743,6 +743,7 @@ function renderDesktopPopups(notifications = []) {
           ? `<button type="button" class="dexp-notification-open" data-popup-open-id="${escapeHtml(item.id)}">Open</button>`
           : ""
         }
+          <button type="button" class="dexp-notification-open" data-popup-dismiss-id="${escapeHtml(item.id)}" style="margin-left:8px;">Hide</button>
         </div>
       </div>
     `,
