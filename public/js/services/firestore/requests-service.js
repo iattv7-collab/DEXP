@@ -285,10 +285,6 @@ export async function markRequestInProgress(requestId) {
 
   const requestRef = doc(db, REQUESTS_COLLECTION, requestId);
 
-  const existingSnap = await getDoc(requestRef);
-  const existing = existingSnap.exists() ? existingSnap.data() : {};
-  const alreadyOpened = existing.status === REQUEST_STATUS.IN_PROGRESS;
-
   await updateDoc(requestRef, {
     status: REQUEST_STATUS.IN_PROGRESS,
 
@@ -299,15 +295,6 @@ export async function markRequestInProgress(requestId) {
 
     updatedAt: serverTimestamp(),
     updatedAtMs: Date.now(),
-    ...(alreadyOpened
-      ? {}
-      : {
-          history: arrayUnion({
-            action: "Opened",
-            by: session.displayName || session.email || "",
-            at: Date.now(),
-          }),
-        }),
   });
 
   const requestSnap = await getDoc(requestRef);

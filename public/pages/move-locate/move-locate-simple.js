@@ -425,6 +425,13 @@ function loadRouteParams() {
   }
   if (activeRequestId) {
     markRequestInProgress(activeRequestId).catch(() => {});
+    updateDoc(doc(db, "requests", activeRequestId), {
+      history: arrayUnion({
+        action: "Opened",
+        by: session.displayName || session.email || "",
+        at: Date.now(),
+      }),
+    }).catch(() => {});
   }
 }
 
