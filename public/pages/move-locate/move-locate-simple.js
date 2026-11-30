@@ -412,7 +412,7 @@ function resetForm() {
 function loadRouteParams() {
   const params = new URLSearchParams(window.location.search);
   const tag = String(params.get("tagNumber") || "").trim();
-  activeRequestId = String(params.get("requestId") || "").trim();
+  activeRequestId = String(params.get("requestId") || params.get("sourceId") || "").trim();
   activeNotificationId = String(params.get("notificationId") || "").trim();
   if (tag) {
     searchInput.value = tag;

@@ -947,14 +947,14 @@ function renderNotificationCard(item) {
   `;
 }
 
-function buildNotificationRoute(notification) {
+function buildNotificationRoute(notification = {}) {
   let route = String(notification.route || "").trim();
-  // Any move & locate open (old page, missing page, or plain path) goes to simple.
+
   if (
     route.includes("/pages/move-locate/move-locate.html") ||
-    route.includes("/pages/move-locate/move-locate") &&
+    (route.includes("/pages/move-locate/move-locate") &&
       !route.includes("move-locate-simple") &&
-      !route.includes("move-locate-lot")
+      !route.includes("move-locate-lot"))
   ) {
     route = "/pages/move-locate/move-locate-simple.html";
   }

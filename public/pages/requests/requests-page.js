@@ -411,6 +411,7 @@ async function handleCreateSelectedRequest() {
 
       routeParams: {
         tagNumber: finalTagNumber,
+        requestId: "",
       },
     });
 
