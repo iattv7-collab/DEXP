@@ -31,6 +31,12 @@ import {
   markRequestInProgress,
 } from "/js/services/firestore/requests-service.js";
 import {
+  doc,
+  updateDoc,
+  arrayUnion,
+} from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
+import { db } from "/js/services/firebase/firestore.js";
+import {
   resolveNotificationRequest,
   releaseNotificationRequest,
   openNotificationRequest,
@@ -420,18 +426,19 @@ function loadRouteParams() {
     setTimeout(findVehicle, 300);
   }
   if (activeNotificationId) {
-    openNotificationRequest(activeNotificationId).catch(() => {});
-    markNotificationInProgress(activeNotificationId).catch(() => {});
+    openNotificationRequest(activeNotificationId).catch(() => { });
+    markNotificationInProgress(activeNotificationId).catch(() => { });
   }
   if (activeRequestId) {
-    markRequestInProgress(activeRequestId).catch(() => {});
+    markRequestInProgress(activeRequestId).catch(() => { });
+    const session = getSession();
     updateDoc(doc(db, "requests", activeRequestId), {
       history: arrayUnion({
         action: "Opened",
-        by: session.displayName || session.email || "",
+        by: session?.displayName || session?.email || "",
         at: Date.now(),
       }),
-    }).catch(() => {});
+    }).catch(() => { });
   }
 }
 
