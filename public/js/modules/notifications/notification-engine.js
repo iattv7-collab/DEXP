@@ -743,7 +743,6 @@ function renderDesktopPopups(notifications = []) {
           ? `<button type="button" class="dexp-notification-open" data-popup-open-id="${escapeHtml(item.id)}">Open</button>`
           : ""
         }
-          <button type="button" class="dexp-notification-dismiss" data-popup-dismiss-id="${escapeHtml(item.id)}">Dismiss</button>
         </div>
       </div>
     `,
@@ -943,19 +942,6 @@ function renderNotificationCard(item) {
       : ""
     }
 
-        ${showDismiss
-      ? `
-              <button
-                type="button"
-                class="dexp-notification-dismiss"
-                data-dismiss-notification-id="${item.id}"
-              >
-                Dismiss
-              </button>
-            `
-      : ""
-    }
-
       </div>
     </div>
   `;
@@ -963,7 +949,13 @@ function renderNotificationCard(item) {
 
 function buildNotificationRoute(notification) {
   let route = String(notification.route || "").trim();
-  if (route.includes("/pages/move-locate/move-locate.html")) {
+  // Any move & locate open (old page, missing page, or plain path) goes to simple.
+  if (
+    route.includes("/pages/move-locate/move-locate.html") ||
+    route.includes("/pages/move-locate/move-locate") &&
+      !route.includes("move-locate-simple") &&
+      !route.includes("move-locate-lot")
+  ) {
     route = "/pages/move-locate/move-locate-simple.html";
   }
 

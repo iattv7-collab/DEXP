@@ -127,7 +127,7 @@ async function initializeDispatchPage() {
       const id = cancelBtn.dataset.id;
       const request = dealerRequests.find((r) => r.id === id);
       if (!request) return;
-      if (!confirm("Cancel this request?")) return;
+      if (!confirm("Remove this request?")) return;
       try {
         await cancelRequest(request);
         const session = getSession();
@@ -312,7 +312,7 @@ function renderLiveRow(request) {
       <td>${escapeHtml(overdue ? "Overdue" : owner ? "In Progress" : "Waiting")}</td>
       <td>
         <button type="button" class="small-button js-force-finish" data-id="${escapeHtml(request.id)}">Force Finish</button>
-        <button type="button" class="small-button secondary js-cancel" data-id="${escapeHtml(request.id)}">Cancel</button>
+        <button type="button" class="small-button secondary js-cancel" data-id="${escapeHtml(request.id)}">Remove Request</button>
       </td>
     </tr>
     ${historyHtml}
@@ -330,20 +330,12 @@ function renderRequestHistory(request) {
       escapeHtml(formatDateTime(request.createdAtMs)),
     );
   }
-  if (request.openedAtMs || request.openedByName) {
+  if (request.openedByName || request.startedByName) {
     steps.push(
       "Opened by " +
-      escapeHtml(request.openedByName || "") +
+      escapeHtml(request.openedByName || request.startedByName || "") +
       " at " +
-      escapeHtml(formatDateTime(request.openedAtMs)),
-    );
-  }
-  if (request.startedAtMs || request.startedByName) {
-    steps.push(
-      "Started by " +
-      escapeHtml(request.startedByName || "") +
-      " at " +
-      escapeHtml(formatDateTime(request.startedAtMs)),
+      escapeHtml(formatDateTime(request.openedAtMs || request.startedAtMs)),
     );
   }
   if (request.completedAtMs || request.completedByName) {
@@ -475,7 +467,14 @@ function isOpenLive(request = {}) {
 }
 
 function getOwner(request = {}) {
-  return request.openedByName || request.startedByName || "";
+  if (request.openedByName) return request.openedByName;
+  if (request.startedByName) return request.startedByName;
+
+  const notifId = request.notificationRequestId;
+  if (!notifId) return "";
+
+  const notif = dealerNotifications.find((n) => n.id === notifId);
+  return notif?.openedByName || "";
 }
 
 function isAdvisorRequest(request = {}) {

@@ -28,6 +28,7 @@ import { getROTag, getROArea, getROLot, findROByTag, buildBlockedByChain } from 
 import {
   completeRequest,
   releaseRequestInProgress,
+  markRequestInProgress,
 } from "/js/services/firestore/requests-service.js";
 import {
   resolveNotificationRequest,
@@ -385,6 +386,16 @@ async function handleCancel() {
 
     if (activeRequestId) {
       await releaseRequestInProgress(activeRequestId);
+      const session = getSession();
+      const { doc, updateDoc, arrayUnion } = await import("https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js");
+      const { db } = await import("/js/services/firebase/firestore.js");
+      await updateDoc(doc(db, "requests", activeRequestId), {
+        history: arrayUnion({
+          action: "Released",
+          by: session?.displayName || session?.email || "",
+          at: Date.now(),
+        }),
+      });
     }
     if (activeNotificationId) {
       await releaseNotificationRequest(activeNotificationId);
@@ -421,6 +432,9 @@ function loadRouteParams() {
   if (activeNotificationId) {
     openNotificationRequest(activeNotificationId).catch(() => {});
     markNotificationInProgress(activeNotificationId).catch(() => {});
+  }
+  if (activeRequestId) {
+    markRequestInProgress(activeRequestId).catch(() => {});
   }
 }
 

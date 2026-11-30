@@ -347,7 +347,7 @@ export async function releaseRequestInProgress(requestId) {
     updatedAt: serverTimestamp(),
     updatedAtMs: Date.now(),
     history: arrayUnion({
-      action: "Completed",
+      action: "Released",
       by: session.displayName || session.email || "",
       at: Date.now(),
     }),
@@ -427,7 +427,7 @@ export async function completeRequest(requestId) {
     updatedAt: serverTimestamp(),
     updatedAtMs: Date.now(),
     history: arrayUnion({
-      action: "Cancelled",
+      action: "Completed",
       by: session.displayName || session.email || "",
       at: Date.now(),
     }),
@@ -475,6 +475,13 @@ export async function cancelRequest(request = {}) {
   if (!request?.id) {
     throw new Error("Missing request ID.");
   }
+  if (request.status === REQUEST_STATUS.IN_PROGRESS) {
+    const who = request.startedByName || "a valet";
+    throw new Error(
+      `${who} has this open. Wait for them to finish or cancel it first.`,
+    );
+  }
+
   if (request.roId) {
     const roSnap = await getDoc(doc(db, "ros", request.roId));
     const ro = roSnap.exists() ? roSnap.data() || {} : {};
@@ -504,6 +511,11 @@ export async function cancelRequest(request = {}) {
 
     updatedAt: serverTimestamp(),
     updatedAtMs: Date.now(),
+    history: arrayUnion({
+      action: "Cancelled",
+      by: session.displayName || session.email || "",
+      at: Date.now(),
+    }),
   });
 
   if (request.roId) {

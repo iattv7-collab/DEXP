@@ -223,7 +223,7 @@ export async function stampOwnedMovesLeftUnused(ros = []) {
           targetType: "user",
           targetUserId: session.uid,
           targetUserName: session.displayName || session.email || "",
-          route: "/pages/move-locate/move-locate.html",
+          route: "/pages/move-locate/move-locate-simple.html",
           routeParams: { tagNumber: tag },
           relatedRoId: ro.id,
           relatedRoNumber: roNumber,

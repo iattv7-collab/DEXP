@@ -27,7 +27,7 @@ function init() {
   renderAppHeader({ title: pageLot || "Lot" });
   document.getElementById("lotTagListTitle").textContent = pageLot || "Lot";
   document.getElementById("lotTagListBack")?.addEventListener("click", () => {
-    window.location.href = "/pages/move-locate/move-locate.html";
+    window.location.href = "/pages/move-locate/move-locate-simple.html";
   });
   document.getElementById("lotTagSearchInput")?.addEventListener("input", (event) => {
     searchText = String(event.target.value || "");
