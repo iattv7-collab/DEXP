@@ -344,6 +344,11 @@ document.addEventListener("DOMContentLoaded", async () => {
       patch.rewashRequestedBy = null;
       patch.isRewashCycle = false;
 
+      patch.keyMissingAtWash = false;
+      patch.keyMissingAtWashAtMs = null;
+      patch.keyMissingAtWashBy = null;
+      patch.keyMissingAtWashByName = null;
+
       patch.washEvents = arrayUnion(washEvent("wash_complete"));
 
       patch.lastEditedFields = [
@@ -353,10 +358,22 @@ document.addEventListener("DOMContentLoaded", async () => {
         "washedBy",
         "priorityType",
         "washWaiterAtMs",
+        "keyMissingAtWash",
+        "keyMissingAtWashAtMs",
+        "keyMissingAtWashBy",
+        "keyMissingAtWashByName",
       ];
     }
 
     await updateDoc(ref, patch);
+
+    if (status === "washed") {
+      const advisorAlertId = `key-missing-advisor-${ticketId}`;
+      const advisorAlert = await getDoc(doc(db, "notificationRequests", advisorAlertId));
+      if (advisorAlert.exists() && advisorAlert.data()?.status === "active") {
+        await resolveNotificationRequest(advisorAlertId);
+      }
+    }
   }
 
   async function removeRoFromWashQueue(ticketId) {
