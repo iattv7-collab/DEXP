@@ -363,34 +363,32 @@ async function getRequestDestination(requestType) {
     };
   }
 
-  const name = normLoc(requestType?.name || "");
-  const key = normLoc(requestType?.requestType || "");
+  const rawName = String(requestType?.name || "");
+  const phrase = normLoc(rawName.replace(/^.*\bto\s+/i, ""));
   const locations = await getActiveLocations();
 
-  const match = locations.find((loc) => {
-    const label = normLoc(loc.label || "");
-    const area = normLoc(loc.area || "");
-    if (!label && !area) return false;
-    return (
-      (label && (name.includes(label) || key.includes(label))) ||
-      (area && (name.includes(area) || key.includes(area)))
-    );
-  });
+  const scored = locations
+    .map((loc) => {
+      const label = normLoc(loc.label || "");
+      if (!label || label.length < 3 || !phrase) return null;
+      if (label === phrase) return { loc, score: 100 };
+      if (phrase.includes(label)) return { loc, score: 50 + label.length };
+      if (label.includes(phrase)) return { loc, score: 40 + phrase.length };
+      return null;
+    })
+    .filter(Boolean)
+    .sort((a, b) => b.score - a.score);
 
+  const match = scored[0]?.loc;
   if (!match) return { label: "", area: "" };
-  return { label: match.label || "", area: match.area || "" };
+  return { label: match.label || "", area: "" };
 }
 
 function isAlreadyAtDestination(ro, dest) {
   const loc = normLoc(ro?.currentLocation || ro?.location || "");
-  const area = normLoc(ro?.currentLocationArea || "");
   const label = normLoc(dest?.label || "");
-  const destArea = normLoc(dest?.area || "");
-
-  if (!label && !destArea) return false;
-  if (label && (loc === label || area === label)) return true;
-  if (destArea && (loc === destArea || area === destArea)) return true;
-  return false;
+  if (!label || !loc) return false;
+  return loc === label;
 }
 
 async function handleCreateSelectedRequest() {
