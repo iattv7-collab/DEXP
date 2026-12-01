@@ -366,14 +366,37 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
 
     await updateDoc(ref, patch);
-
     if (status === "washed") {
-      const advisorAlertId = `key-missing-advisor-${ticketId}`;
-      const advisorAlert = await getDoc(doc(db, "notificationRequests", advisorAlertId));
-      if (advisorAlert.exists() && advisorAlert.data()?.status === "active") {
+      try {
+        const advisorAlertId = `key-missing-advisor-${ticketId}`;
         await resolveNotificationRequest(advisorAlertId);
+      } catch (err) {
+        console.error("Could not clear key-missing alert:", err);
+      }
+
+      try {
+        const requestsSnap = await getDocs(
+          query(
+            collection(db, "requests"),
+            where("roId", "==", ticketId),
+            where("requestType", "==", "move-to-wash"),
+            where("status", "in", ["waiting", "opened", "in_progress"])
+          )
+        );
+
+        for (const reqDoc of requestsSnap.docs) {
+          const req = reqDoc.data();
+          await cancelRequest(reqDoc.id);
+
+          if (req.notificationRequestId) {
+            await resolveNotificationRequest(req.notificationRequestId);
+          }
+        }
+      } catch (err) {
+        console.error("Could not clear move-to-wash request:", err);
       }
     }
+
   }
 
   async function removeRoFromWashQueue(ticketId) {
