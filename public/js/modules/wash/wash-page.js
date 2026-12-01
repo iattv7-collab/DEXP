@@ -375,18 +375,24 @@ document.addEventListener("DOMContentLoaded", async () => {
       }
 
       try {
-        const requestsSnap = await getDocs(
-          query(
-            collection(db, "requests"),
-            where("roId", "==", ticketId),
-            where("requestType", "==", "move-to-wash"),
-            where("status", "in", ["active", "in_progress"])
-          )
+        const openQuery = query(
+          collection(db, "requests"),
+          where("dealerId", "==", currentDealerId),
+          where("status", "in", ["active", "in_progress"]),
         );
+        const openSnap = await getDocs(openQuery);
+        for (const docSnap of openSnap.docs) {
+          const data = docSnap.data() || {};
+          if (
+            data.roId === ticketId &&
+            String(data.requestType || "").trim() === "move-to-wash"
+          ) {
+            await cancelRequest({ id: docSnap.id, ...data });
 
-        for (const reqDoc of requestsSnap.docs) {
-          const req = reqDoc.data();
-          await cancelRequest({ id: reqDoc.id, ...req });
+            if (data.notificationRequestId) {
+              await resolveNotificationRequest(data.notificationRequestId);
+            }
+          }
         }
       } catch (err) {
         console.error("Could not clear move-to-wash request:", err);
