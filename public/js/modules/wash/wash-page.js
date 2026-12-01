@@ -380,17 +380,13 @@ document.addEventListener("DOMContentLoaded", async () => {
             collection(db, "requests"),
             where("roId", "==", ticketId),
             where("requestType", "==", "move-to-wash"),
-            where("status", "in", ["waiting", "opened", "in_progress"])
+            where("status", "in", ["active", "in_progress"])
           )
         );
 
         for (const reqDoc of requestsSnap.docs) {
           const req = reqDoc.data();
-          await cancelRequest(reqDoc.id);
-
-          if (req.notificationRequestId) {
-            await resolveNotificationRequest(req.notificationRequestId);
-          }
+          await cancelRequest({ id: reqDoc.id, ...req });
         }
       } catch (err) {
         console.error("Could not clear move-to-wash request:", err);
@@ -1152,6 +1148,10 @@ document.addEventListener("DOMContentLoaded", async () => {
             String(data.requestType || "").trim() === "move-to-wash"
           ) {
             await cancelRequest({ id: docSnap.id, ...data });
+
+            if (data.notificationRequestId) {
+              await resolveNotificationRequest(data.notificationRequestId);
+            }
           }
         }
 
