@@ -22,6 +22,8 @@ import {
 
 import { watchDealerNotifications } from "/js/services/firestore/notification-requests-service.js";
 import { getActiveRequestTypes } from "/js/services/firestore/request-types-service.js";
+import { getPickupSettings } from "/js/services/firestore/pickup-settings-service.js";
+import { getActiveLocations } from "/js/services/firestore/locations-service.js";
 
 protectRoute();
 
@@ -344,6 +346,53 @@ async function handleSearchRequestVehicle() {
   requestCreateControls.classList.remove("hidden");
 }
 
+function normLoc(value) {
+  return String(value || "")
+    .trim()
+    .toLowerCase()
+    .replace(/[-_]/g, " ")
+    .replace(/\s+/g, " ");
+}
+
+async function getRequestDestination(requestType) {
+  if (requestType?.useForPickup === true) {
+    const settings = await getPickupSettings();
+    return {
+      label: settings.destinationLabel || "",
+      area: settings.destinationArea || "",
+    };
+  }
+
+  const name = normLoc(requestType?.name || "");
+  const key = normLoc(requestType?.requestType || "");
+  const locations = await getActiveLocations();
+
+  const match = locations.find((loc) => {
+    const label = normLoc(loc.label || "");
+    const area = normLoc(loc.area || "");
+    if (!label && !area) return false;
+    return (
+      (label && (name.includes(label) || key.includes(label))) ||
+      (area && (name.includes(area) || key.includes(area)))
+    );
+  });
+
+  if (!match) return { label: "", area: "" };
+  return { label: match.label || "", area: match.area || "" };
+}
+
+function isAlreadyAtDestination(ro, dest) {
+  const loc = normLoc(ro?.currentLocation || ro?.location || "");
+  const area = normLoc(ro?.currentLocationArea || "");
+  const label = normLoc(dest?.label || "");
+  const destArea = normLoc(dest?.area || "");
+
+  if (!label && !destArea) return false;
+  if (label && (loc === label || area === label)) return true;
+  if (destArea && (loc === destArea || area === destArea)) return true;
+  return false;
+}
+
 async function handleCreateSelectedRequest() {
   try {
     setFormMessage("");
@@ -378,6 +427,22 @@ async function handleCreateSelectedRequest() {
     const isPickupType = selectedRequestType.useForPickup === true;
     const washStatus = String(selectedRequestRO.washStatus || "").toLowerCase();
     const isWashed = washStatus === "washed";
+    const ACTIVE_WASH = ["queued", "pending", "rewash_requested", "washing"];
+    const isWashType =
+      String(selectedRequestType.name || "").toLowerCase().includes("wash") ||
+      String(selectedRequestType.requestType || "").toLowerCase().includes("wash");
+
+    if (isWashType && ACTIVE_WASH.includes(washStatus)) {
+      setFormMessage("This ticket is already in the Wash queue.", "fail");
+      return;
+    }
+
+    const dest = await getRequestDestination(selectedRequestType);
+    if (isAlreadyAtDestination(selectedRequestRO, dest)) {
+      const where = dest.label || dest.area || "that location";
+      setFormMessage(`Car is already at ${where}.`, "fail");
+      return;
+    }
 
     if (isPickupType && !isWashed) {
       const continueAnyway = confirm(
