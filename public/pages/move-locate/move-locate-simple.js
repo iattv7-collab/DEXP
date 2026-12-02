@@ -314,6 +314,10 @@ async function handleFinish() {
     return;
   }
 
+  finishButton.disabled = true;
+  finishButton.innerHTML = `<span class="dexp-spinner"></span> Saving…`;
+  cancelButton.disabled = true;
+
   try {
     if (currentRO.moveStatus !== "moving") {
       await updateRO(currentRO.id, {
@@ -371,6 +375,9 @@ async function handleFinish() {
   } catch (err) {
     console.error(err);
     showMessage(err?.message || "Could not finish.");
+    finishButton.disabled = false;
+    finishButton.textContent = "Finish";
+    cancelButton.disabled = false;
   }
 }
 

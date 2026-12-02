@@ -333,27 +333,6 @@ function renderRequestHistory(request) {
     });
   }
 
-  if (request.completedAtMs || request.completedByName) {
-    if (request.forceFinished) {
-      steps.push({
-        at: request.forceFinishedAtMs || request.completedAtMs || 0,
-        text:
-          "Force finished by " +
-          escapeHtml(request.forceFinishedByName || request.completedByName || "") +
-          " at " +
-          escapeHtml(formatDateTime(request.forceFinishedAtMs || request.completedAtMs)),
-      });
-    } else {
-      steps.push({
-        at: request.completedAtMs || 0,
-        text:
-          "Completed by " +
-          escapeHtml(request.completedByName || "") +
-          " at " +
-          escapeHtml(formatDateTime(request.completedAtMs)),
-      });
-    }
-  }
   if (request.cancelledAtMs || request.cancelledByName) {
     steps.push({
       at: request.cancelledAtMs || 0,
