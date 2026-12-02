@@ -416,6 +416,12 @@ export async function completeRequest(requestId) {
 
   const requestRef = doc(db, REQUESTS_COLLECTION, requestId);
 
+  const existingSnap = await getDoc(requestRef);
+  const existing = existingSnap.exists() ? existingSnap.data() : {};
+  if (existing.status === REQUEST_STATUS.COMPLETED) {
+    return existing;
+  }
+
   await updateDoc(requestRef, {
     status: REQUEST_STATUS.COMPLETED,
 

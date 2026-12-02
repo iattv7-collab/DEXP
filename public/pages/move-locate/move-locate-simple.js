@@ -319,15 +319,6 @@ async function handleFinish() {
   cancelButton.disabled = true;
 
   try {
-    if (currentRO.moveStatus !== "moving") {
-      await updateRO(currentRO.id, {
-        moveStatus: "moving",
-        moveStartedByUid: session?.uid || "",
-        moveStartedByName: session?.displayName || "",
-        moveStartedAtMs: Date.now(),
-      });
-    }
-
     await saveVehicleLocation({
       ro: currentRO,
       area,
@@ -497,6 +488,11 @@ async function saveAddTag() {
     return;
   }
 
+  if (saveAddTagButton) {
+    saveAddTagButton.disabled = true;
+    saveAddTagButton.innerHTML = `<span class="dexp-spinner"></span> Saving…`;
+  }
+
   try {
     await createRO(
       {
@@ -518,6 +514,10 @@ async function saveAddTag() {
   } catch (err) {
     const msg = err?.message || "Could not add tag.";
     showMessage(msg.includes("already exists") ? `Tag ${tagNumber} already exists. Not added.` : msg);
+    if (saveAddTagButton) {
+      saveAddTagButton.disabled = false;
+      saveAddTagButton.textContent = "Save Tag";
+    }
   }
 }
 

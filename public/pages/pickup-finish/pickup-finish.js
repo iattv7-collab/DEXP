@@ -177,6 +177,13 @@ async function startMove() {
 
 async function finishMove() {
   const session = getSession();
+  const finishBtn = card.querySelector("#pickupFinishMove");
+  const cancelBtn = card.querySelector("#pickupCancelMove");
+  if (finishBtn) {
+    finishBtn.disabled = true;
+    finishBtn.innerHTML = `<span class="dexp-spinner"></span> Saving…`;
+  }
+  if (cancelBtn) cancelBtn.disabled = true;
 
   try {
     const fresh = (await getRO(currentRO.id)) || currentRO;
@@ -248,6 +255,11 @@ async function finishMove() {
   } catch (error) {
     console.error(error);
     show(error?.message || "Could not finish move.");
+    if (finishBtn) {
+      finishBtn.disabled = false;
+      finishBtn.textContent = "Finish";
+    }
+    if (cancelBtn) cancelBtn.disabled = false;
   }
 }
 

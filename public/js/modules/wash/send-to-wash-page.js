@@ -830,7 +830,10 @@ document.addEventListener("DOMContentLoaded", async () => {
     if (!finishMode || !selectedTicket || !activeRequest) return;
 
     try {
-      if (finishBtn) finishBtn.disabled = true;
+      if (finishBtn) {
+        finishBtn.disabled = true;
+        finishBtn.innerHTML = `<span class="dexp-spinner"></span> Saving…`;
+      }
       if (cancelBtn) cancelBtn.disabled = true;
 
       const open = await refreshWashOpen();
@@ -909,7 +912,10 @@ document.addEventListener("DOMContentLoaded", async () => {
       window.setTimeout(goHome, 1400);
     } catch (error) {
       console.error(error);
-      if (finishBtn) finishBtn.disabled = false;
+      if (finishBtn) {
+        finishBtn.disabled = false;
+        finishBtn.textContent = "Finish";
+      }
       if (cancelBtn) cancelBtn.disabled = false;
       setMsg(error?.message || "Could not finish.", false);
     }

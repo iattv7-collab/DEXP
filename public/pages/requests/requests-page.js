@@ -394,6 +394,10 @@ function isAlreadyAtDestination(ro, dest) {
 async function handleCreateSelectedRequest() {
   try {
     setFormMessage("");
+    if (createRequestButton) {
+      createRequestButton.disabled = true;
+      createRequestButton.innerHTML = `<span class="dexp-spinner"></span> Saving…`;
+    }
 
     if (!selectedRequestRO) {
       setFormMessage("Search and select a vehicle first.", "fail");
@@ -496,6 +500,10 @@ async function handleCreateSelectedRequest() {
   } catch (error) {
     console.error(error);
     setFormMessage(error.message || "Failed to create request.", "fail");
+    if (createRequestButton) {
+      createRequestButton.disabled = false;
+      createRequestButton.textContent = "Create Request";
+    }
   }
 }
 
