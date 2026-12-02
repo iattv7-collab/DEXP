@@ -621,7 +621,10 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
 
     try {
-      if (saveBtn) saveBtn.disabled = true;
+      if (saveBtn) {
+        saveBtn.disabled = true;
+        saveBtn.innerHTML = `<span class="dexp-spinner"></span> Saving…`;
+      }
 
       const open = await refreshWashOpen();
       if (!open) {
@@ -709,7 +712,10 @@ document.addEventListener("DOMContentLoaded", async () => {
       searchInputEl.focus();
     } catch (error) {
       console.error(error);
-      if (saveBtn) saveBtn.disabled = false;
+      if (saveBtn) {
+        saveBtn.disabled = false;
+        saveBtn.textContent = "Save";
+      }
       setMsg(error?.message || "Error saving.", false);
     }
   }

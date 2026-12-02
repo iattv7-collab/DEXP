@@ -159,7 +159,9 @@ document.addEventListener("DOMContentLoaded", async () => {
       !damageOk ||
       !notesOk;
 
-    button.textContent = returnSaveInProgress ? "Saving..." : "Save Return";
+    button.innerHTML = returnSaveInProgress
+      ? `<span class="dexp-spinner"></span> Saving…`
+      : "Save Return";
   }
 
   function setVinRejectMessage(message) {

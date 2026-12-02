@@ -949,6 +949,10 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     const courtesy = sourceType === "courtesy";
 
+    const originalLabel = button.textContent;
+    button.disabled = true;
+    button.innerHTML = `<span class="dexp-spinner"></span> Saving…`;
+
     try {
       if (button.classList.contains("startWashBtn")) {
         const settings = await getWashSettings();
@@ -1100,6 +1104,8 @@ document.addEventListener("DOMContentLoaded", async () => {
             route: "/pages/send-to-wash/send-to-wash.html",
           });
         } catch (error) {
+      button.disabled = false;
+      button.textContent = originalLabel;
           const text = String(error?.message || "");
           if (text.includes("already has an active request")) {
             setMsg("Key flagged. This RO already has an open request.", false);

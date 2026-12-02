@@ -106,6 +106,8 @@ async function initializeDispatchPage() {
       event.stopPropagation();
       const id = finishBtn.dataset.id;
       if (!confirm("Force finish this request?")) return;
+      finishBtn.disabled = true;
+      finishBtn.innerHTML = `<span class="dexp-spinner"></span> Saving…`;
       try {
         await completeRequest(id);
         const session = getSession();
@@ -117,6 +119,8 @@ async function initializeDispatchPage() {
         });
         await addHistoryStep(id, "Force Finished", session?.displayName || session?.email || "");
       } catch (err) {
+        finishBtn.disabled = false;
+        finishBtn.textContent = "Force Finish";
         alert(err?.message || "Could not finish.");
       }
       return;
@@ -158,6 +162,9 @@ async function initializeDispatchPage() {
     const id = unfinishBtn.dataset.id;
     if (!confirm("Send this back to the valets?")) return;
 
+    unfinishBtn.disabled = true;
+    unfinishBtn.innerHTML = `<span class="dexp-spinner"></span> Saving…`;
+
     try {
       const session = getSession();
       await updateDoc(doc(db, "requests", id), {
@@ -170,6 +177,8 @@ async function initializeDispatchPage() {
       });
       await addHistoryStep(id, "Sent to Valets", session?.displayName || session?.email || "");
     } catch (err) {
+      unfinishBtn.disabled = false;
+      unfinishBtn.textContent = "Send to Valets";
       alert(err?.message || "Could not send back.");
     }
   });

@@ -158,6 +158,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       currentEstimate?.estimatedCompletionAtMs;
 
     sendBtn.disabled = !ready;
+    sendBtn.textContent = "Send to Wash";
   }
 
   async function loadEstimate() {
@@ -354,6 +355,8 @@ document.addEventListener("DOMContentLoaded", async () => {
         setMsg("Wash is currently closed.", false);
         return;
       }
+
+      sendBtn.innerHTML = `<span class="dexp-spinner"></span> Saving…`;
 
       const courtesyWash = await createCourtesyWash({
         vin: validatedVin,
