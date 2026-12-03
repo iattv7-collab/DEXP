@@ -1,200 +1,265 @@
 <!-- public/pages/move-locate/move-locate-simple.html -->
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Move & Locate</title>
-    <link rel="stylesheet" href="/css/core/base.css?v=2" />
-    <link rel="stylesheet" href="/css/modules/move-locate.css?v=19" />
-    <link rel="stylesheet" href="/css/components/loading.css" />
-    <style>
-      .simple-blocking {
-        background: #dcfce7;
-        border: 1px solid #86efac;
-        border-radius: 6px;
-        padding: 8px 10px;
-        width: 100%;
-      }
-      .simple-blocking.checking {
-        background: #fee2e2;
-        border-color: #fca5a5;
-      }
-      .simple-blocking.eligible {
-        background: #bbf7d0;
-        border-color: #4ade80;
-      }
-      .simple-finish-row {
-        display: flex;
-        gap: 12px;
-        justify-content: flex-end;
-        margin-top: 16px;
-      }
-      .simple-finish-row button {
-        min-width: 120px;
-      }
-      #simpleFinishButton:disabled {
-        background: #e5e7eb;
-        color: #9ca3af;
-        cursor: not-allowed;
-      }
-      .simple-details-toggle {
-        cursor: pointer;
-        color: #64748b;
-        font-size: 13px;
-        margin-top: 8px;
-        user-select: none;
-      }
-      .simple-details {
-        margin-top: 8px;
-        font-size: 14px;
-        color: #334155;
-      }
-      .simple-to-line {
-        color: #d97706;
-        font-weight: 700;
-        margin: 6px 0;
-      }
-      #simpleAddTagPanel label,
-      #simpleResult label {
-        display: block;
-        margin-bottom: 10px;
-      }
-      #simpleResult label input,
-      #simpleResult label select {
-        width: 100%;
-        box-sizing: border-box;
-        margin-top: 4px;
-      }
-      #simpleAddTagPanel input,
-      #simpleAddTagPanel select {
-        width: 100%;
-        box-sizing: border-box;
-        margin-top: 4px;
-      }
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Move & Locate</title>
+  <link rel="stylesheet" href="/css/core/base.css?v=2" />
+  <link rel="stylesheet" href="/css/modules/move-locate.css?v=19" />
+  <link rel="stylesheet" href="/css/components/loading.css" />
+  <style>
+    .simple-blocking {
+      background: #dcfce7;
+      border: 1px solid #86efac;
+      border-radius: 6px;
+      padding: 8px 10px;
+      width: 100%;
+    }
+
+    .simple-blocking.checking {
+      background: #fee2e2;
+      border-color: #fca5a5;
+    }
+
+    .simple-blocking.eligible {
+      background: #bbf7d0;
+      border-color: #4ade80;
+    }
+
+    .simple-finish-row {
+      display: flex;
+      gap: 12px;
+      justify-content: flex-end;
+      margin-top: 16px;
+    }
+
+    .simple-finish-row button {
+      min-width: 120px;
+    }
+
+    #simpleFinishButton:disabled {
+      background: #e5e7eb;
+      color: #9ca3af;
+      cursor: not-allowed;
+    }
+
+    .simple-details-toggle {
+      cursor: pointer;
+      color: #64748b;
+      font-size: 13px;
+      margin-top: 8px;
+      user-select: none;
+    }
+
+    .simple-details {
+      margin-top: 8px;
+      font-size: 14px;
+      color: #334155;
+    }
+
+    .simple-to-line {
+      color: #d97706;
+      font-weight: 700;
+      margin: 6px 0;
+    }
+
+    #simpleAddTagPanel label,
+    #simpleResult label {
+      display: block;
+      margin-bottom: 10px;
+    }
+
+    #simpleResult label input,
+    #simpleResult label select {
+      width: 100%;
+      box-sizing: border-box;
+      margin-top: 4px;
+    }
+
+    #simpleAddTagPanel input,
+    #simpleAddTagPanel select {
+      width: 100%;
+      box-sizing: border-box;
+      margin-top: 4px;
+    }
+
+    #moveLocateSimplePage .parking-availability-wrap {
+      margin-bottom: 12px;
+    }
+
+    #moveLocateSimplePage .parking-availability-title {
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    #moveLocateSimplePage .parking-availability-list {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 6px;
+    }
+
+    #moveLocateSimplePage .parking-availability-item {
+      cursor: pointer;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 6px 10px;
+      background: #fff;
+      white-space: nowrap;
+    }
+
+    #moveLocateSimplePage .parking-availability-count {
+      color: #166534;
+      font-weight: 700;
+      margin-left: 6px;
+    }
+    #moveLocateSimplePage .parking-full .parking-availability-count {
+      color: #b91c1c;
+    }
+
+    #moveLocateSimplePage .lot-list-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    #moveLocateSimplePage #lotTagSearchInput {
+      width: 100%;
+      margin: 8px 0;
+    }
+
       @media (max-width: 600px) {
         #simpleAddTagPanel {
           padding: 8px 4px;
         }
+
         .simple-finish-row,
-        #simpleAddTagPanel > div[style] {
+        #simpleAddTagPanel>div[style] {
           flex-wrap: wrap;
           justify-content: stretch;
         }
+
         #simpleAddTagPanel button {
           flex: 1;
           min-width: 120px;
         }
       }
-    </style>
-  </head>
-  <body>
-    <main id="moveLocateSimplePage" class="full-page">
-      <section class="page-shell full-page">
-        <div class="parking-availability-wrap">
-          <div class="parking-availability-title">Available Parking</div>
-          <div id="parkingAvailabilityList" class="parking-availability-list"></div>
+  </style>
+</head>
+
+<body>
+  <main id="moveLocateSimplePage" class="full-page">
+    <section class="page-shell full-page">
+      <div class="parking-availability-wrap">
+        <div class="parking-availability-title">Available Parking</div>
+        <div id="parkingAvailabilityList" class="parking-availability-list"></div>
+      </div>
+
+      <section id="lotTagListPanel" class="tool-card hidden">
+        <div class="lot-list-header">
+          <h3 id="lotTagListTitle">Lot</h3>
+          <button id="lotTagListBack" type="button" class="small-button secondary">Back</button>
+        </div>
+        <input id="lotTagSearchInput" type="search" placeholder="Search tag" />
+        <p class="tool-help">Double-tap a row to update location.</p>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Tag</th>
+                <th>Location</th>
+                <th>Blocked by</th>
+                <th>Blocking</th>
+              </tr>
+            </thead>
+            <tbody id="lotTagListBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="tool-card">
+        <h3>Move Vehicle</h3>
+        <p class="tool-help">Search by RO or Tag</p>
+
+        <div class="tool-row">
+          <input id="simpleSearchInput" type="text" placeholder="RO # or Tag #" />
+          <button id="simpleSearchButton" type="button" disabled>Search</button>
         </div>
 
-        <section id="lotTagListPanel" class="tool-card hidden">
-          <div class="lot-list-header">
-            <h3 id="lotTagListTitle">Lot</h3>
-            <button id="lotTagListBack" type="button" class="small-button secondary">Back</button>
+        <p id="simpleMessage" class="tool-message" style="font-size:1.15rem; font-weight:700; color:#c0392b;"></p>
+
+        <div id="simpleAddTagPanel" class="update-location-panel hidden">
+          <div class="update-location-title">Add Tag?</div>
+          <label>
+            Tag Number
+            <input id="simpleAddTagInput" type="text" placeholder="Tag #" />
+          </label>
+          <label>
+            Advisor
+            <select id="simpleAddTagAdvisor">
+              <option value="">Select advisor...</option>
+            </select>
+          </label>
+          <label>
+            RO Number (optional)
+            <input id="simpleAddTagRo" type="text" placeholder="RO # if you have it" />
+          </label>
+          <div style="display:flex; gap:12px; justify-content:flex-end; margin-top:12px;">
+            <button id="simpleSaveAddTag" type="button">Save Tag</button>
+            <button id="simpleAddTagCancel" type="button" class="small-button secondary">Cancel</button>
           </div>
-          <input id="lotTagSearchInput" type="search" placeholder="Search tag" />
-          <p class="tool-help">Double-tap a row to update location.</p>
-          <div class="table-wrap">
-            <table class="data-table">
-              <thead>
-                <tr>
-                  <th>Tag</th>
-                  <th>Location</th>
-                </tr>
-              </thead>
-              <tbody id="lotTagListBody"></tbody>
-            </table>
+        </div>
+
+        <div id="simpleResult" class="hidden">
+          <div class="tool-preview-grid">
+            <div><strong>Tag</strong> <span id="simpleTag"></span></div>
+            <div><strong>RO</strong> <span id="simpleRO"></span></div>
+            <div><strong>Location</strong> <span id="simpleLocation"></span></div>
           </div>
-        </section>
+          <div id="simpleToLine" class="simple-to-line hidden"></div>
+          <div id="simpleBlockedBy" class="simple-to-line hidden"></div>
 
-        <section class="tool-card">
-          <h3>Move Vehicle</h3>
-          <p class="tool-help">Search by RO or Tag</p>
-
-          <div class="tool-row">
-            <input id="simpleSearchInput" type="text" placeholder="RO # or Tag #" />
-            <button id="simpleSearchButton" type="button" disabled>Search</button>
+          <div class="simple-details-toggle" id="simpleDetailsToggle">Details</div>
+          <div id="simpleDetails" class="simple-details hidden">
+            <div><b>Customer:</b> <span id="simpleCustomer"></span></div>
+            <div><b>VIN:</b> <span id="simpleVIN"></span></div>
+            <div><b>Model:</b> <span id="simpleVehicle"></span></div>
+            <div><b>Advisor:</b> <span id="simpleAdvisor"></span></div>
           </div>
 
-          <p id="simpleMessage" class="tool-message" style="font-size:1.15rem; font-weight:700; color:#c0392b;"></p>
-
-          <div id="simpleAddTagPanel" class="update-location-panel hidden">
-            <div class="update-location-title">Add Tag?</div>
+          <div style="margin-top: 16px;">
             <label>
-              Tag Number
-              <input id="simpleAddTagInput" type="text" placeholder="Tag #" />
-            </label>
-            <label>
-              Advisor
-              <select id="simpleAddTagAdvisor">
-                <option value="">Select advisor...</option>
+              Area
+              <select id="simpleAreaSelect">
+                <option value="">Select area...</option>
               </select>
             </label>
             <label>
-              RO Number (optional)
-              <input id="simpleAddTagRo" type="text" placeholder="RO # if you have it" />
+              Lot
+              <select id="simpleLotSelect">
+                <option value="">Select lot...</option>
+              </select>
             </label>
-            <div style="display:flex; gap:12px; justify-content:flex-end; margin-top:12px;">
-              <button id="simpleSaveAddTag" type="button">Save Tag</button>
-              <button id="simpleAddTagCancel" type="button" class="small-button secondary">Cancel</button>
-            </div>
+            <label>
+              Is Blocking Tag
+              <input id="simpleBlockingInput" class="simple-blocking" type="text" placeholder="Tag (optional)" />
+            </label>
           </div>
 
-          <div id="simpleResult" class="hidden">
-            <div class="tool-preview-grid">
-              <div><strong>Tag</strong> <span id="simpleTag"></span></div>
-              <div><strong>RO</strong> <span id="simpleRO"></span></div>
-              <div><strong>Location</strong> <span id="simpleLocation"></span></div>
-            </div>
-            <div id="simpleToLine" class="simple-to-line hidden"></div>
-            <div id="simpleBlockedBy" class="simple-to-line hidden"></div>
-
-            <div class="simple-details-toggle" id="simpleDetailsToggle">Details</div>
-            <div id="simpleDetails" class="simple-details hidden">
-              <div><b>Customer:</b> <span id="simpleCustomer"></span></div>
-              <div><b>VIN:</b> <span id="simpleVIN"></span></div>
-              <div><b>Model:</b> <span id="simpleVehicle"></span></div>
-              <div><b>Advisor:</b> <span id="simpleAdvisor"></span></div>
-            </div>
-
-            <div style="margin-top: 16px;">
-              <label>
-                Area
-                <select id="simpleAreaSelect">
-                  <option value="">Select area...</option>
-                </select>
-              </label>
-              <label>
-                Lot
-                <select id="simpleLotSelect">
-                  <option value="">Select lot...</option>
-                </select>
-              </label>
-              <label>
-                Is Blocking Tag
-                <input id="simpleBlockingInput" class="simple-blocking" type="text" placeholder="Tag (optional)" />
-              </label>
-            </div>
-
-            <div class="simple-finish-row">
-              <button id="simpleFinishButton" type="button" disabled>Finish</button>
-              <button id="simpleCancelButton" type="button" class="small-button secondary">Cancel</button>
-            </div>
+          <div class="simple-finish-row">
+            <button id="simpleFinishButton" type="button" disabled>Finish</button>
+            <button id="simpleCancelButton" type="button" class="small-button secondary">Cancel</button>
           </div>
-        </section>
+        </div>
       </section>
-    </main>
+    </section>
+  </main>
 
-    <script type="module" src="/js/core/app.js"></script>
-    <script type="module" src="/pages/move-locate/move-locate-simple.js?v=7"></script>
-  </body>
+  <script type="module" src="/js/core/app.js"></script>
+  <script type="module" src="/pages/move-locate/move-locate-simple.js?v=8"></script>
+</body>
+
 </html>

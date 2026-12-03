@@ -188,7 +188,26 @@ initLotTagList({
     formatAreaLot,
     escapeHtml,
   },
-  onUpdateLocation: () => {},
+  onUpdateLocation: (ro) => {
+    hideLotTagList();
+    currentRO = ro;
+    renderResult(ro);
+    resultEl.classList.remove("hidden");
+    updateFinishState();
+  },
+});
+
+document.getElementById("lotTagSearchInput")?.addEventListener("input", (event) => {
+  const input = event.target;
+  const value = String(input.value || "").trim().toUpperCase();
+  input.value = value;
+  const body = document.getElementById("lotTagListBody");
+  if (!body) return;
+  const rows = body.querySelectorAll("tr[data-ro-id]");
+  rows.forEach((row) => {
+    const text = row.textContent.toUpperCase();
+    row.style.display = !value || text.includes(value) ? "" : "none";
+  });
 });
 
 function fillAreas() {
