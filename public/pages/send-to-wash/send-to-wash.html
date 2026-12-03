@@ -28,10 +28,6 @@
     <section class="page-section">
       <div class="dexp-admin-card">
       <h1>Send to Wash</h1>
-      <p></p>
-
-    <section class="page-section">
-      <h2>Find RO and Send to Wash</h2>
 
       <div class="form-row">
         <input id="searchInput" placeholder="Enter RO # or Tag #" />
@@ -41,19 +37,16 @@
       <div id="previewCard" class="page-section" style="display:none; margin-top:14px;">
         <h2>Ticket Preview</h2>
 
-        <p><b>RO:</b> <span id="pRo"></span></p>
         <p><b>Tag:</b> <span id="pTag"></span></p>
         <p><b>Model:</b> <span id="pModel"></span></p>
         <p><b>Current Wash Status:</b> <span id="pWashStatus"></span></p>
         <p><b>Location:</b> <span id="pLocation"></span></p>
         <p><b>Blocked by:</b> <span id="pBlockedBy"></span></p>
         <p style="display:flex; align-items:center; gap:10px;">
-          <b>Waiter:</b>
           <label style="display:flex; align-items:center; gap:6px; cursor:pointer; font-weight:normal;">
             <input type="checkbox" id="waiterCheck" />
             Customer waiting
           </label>
-          <span id="pWaiter"></span>
         </p>
 
         <textarea id="notes" rows="3" placeholder="Anything wash team should know..."></textarea>
@@ -107,6 +100,6 @@
     </section>
   </main>
 
-  <script type="module" src="/js/modules/wash/send-to-wash-page.js?v=19"></script>
+  <script type="module" src="/js/modules/wash/send-to-wash-page.js?v=20"></script>
 </body>
 </html>

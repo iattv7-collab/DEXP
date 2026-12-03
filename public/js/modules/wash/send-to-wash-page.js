@@ -171,13 +171,13 @@ document.addEventListener("DOMContentLoaded", async () => {
     if (locationLotSelect) locationLotSelect.innerHTML = '<option value="">Select lot...</option>';
     if (locationBlockingInput) locationBlockingInput.value = "";
 
-    pRo.textContent = "";
-    pTag.textContent = "";
-    pModel.textContent = "";
-    pWashStatus.textContent = "";
-    pLocation.textContent = "";
+    if (pRo) pRo.textContent = "";
+    if (pTag) pTag.textContent = "";
+    if (pModel) pModel.textContent = "";
+    if (pWashStatus) pWashStatus.textContent = "";
+    if (pLocation) pLocation.textContent = "";
     if (pBlockedBy) pBlockedBy.textContent = "";
-    pWaiter.textContent = "";
+    if (pWaiter) pWaiter.textContent = "";
     if (waiterCheck) waiterCheck.checked = false;
 
     notesEl.value = "";
@@ -277,16 +277,16 @@ document.addEventListener("DOMContentLoaded", async () => {
     selectedTicket = ticket;
     previewCard.style.display = "block";
 
-    pRo.textContent = roValue(ticket);
-    pTag.textContent = tagValue(ticket);
-    pModel.textContent = modelValue(ticket);
-    pWashStatus.textContent = washStatusOf(ticket) || "not in wash";
-    pLocation.textContent = locationValue(ticket);
+    if (pRo) pRo.textContent = roValue(ticket);
+    if (pTag) pTag.textContent = tagValue(ticket);
+    if (pModel) pModel.textContent = modelValue(ticket);
+    if (pWashStatus) pWashStatus.textContent = washStatusOf(ticket) || "not in wash";
+    if (pLocation) pLocation.textContent = locationValue(ticket);
     if (pBlockedBy) pBlockedBy.textContent = clean(ticket.blockedByTag) || "—";
     if (finishMode) {
       if (finishBtn) finishBtn.disabled = true;
     }
-    pWaiter.textContent = isWaiterTicket(ticket) ? "Yes" : "No";
+    if (pWaiter) pWaiter.textContent = isWaiterTicket(ticket) ? "Yes" : "No";
     if (waiterCheck) waiterCheck.checked = isWaiterTicket(ticket);
 
     if (keyAlreadyAtWashCheck) keyAlreadyAtWashCheck.checked = false;
@@ -336,7 +336,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         customerWaiting: checked,
         isWaiter: checked,
       };
-      pWaiter.textContent = checked ? "Yes" : "No";
+    if (pWaiter) pWaiter.textContent = checked ? "Yes" : "No";
       setMsg(checked ? "Marked as waiter." : "Waiter removed.");
     } catch (error) {
       console.error(error);
@@ -880,38 +880,39 @@ document.addEventListener("DOMContentLoaded", async () => {
         });
       }
 
-      if (freshTicket.keyMissingAtWash) {
-        const user = auth.currentUser;
-        await updateDoc(doc(db, "ros", freshTicket.id), {
-          keyMissingAtWash: false,
-          keyMissingAtWashAtMs: null,
-          keyMissingAtWashBy: null,
-          keyMissingAtWashByName: null,
-          updatedAt: serverTimestamp(),
-          updatedByUid: user?.uid || "",
-          updatedByName: clean(user?.displayName || ""),
-          updatedByEmail: clean(user?.email || ""),
-          lastEditedAtMs: Date.now(),
-          lastEditedBy: user?.uid || "",
-          lastEditedRole: currentSession?.role || "unknown",
-          lastEditedFields: [
-            "keyMissingAtWash",
-            "keyMissingAtWashAtMs",
-            "keyMissingAtWashBy",
-            "keyMissingAtWashByName",
-          ],
-        });
-      }
+      // Always clear Key not here on Finish. Do not trust the local ticket copy.
+      const user = auth.currentUser;
+      await updateDoc(doc(db, "ros", freshTicket.id), {
+        keyMissingAtWash: false,
+        keyMissingAtWashAtMs: null,
+        keyMissingAtWashBy: null,
+        keyMissingAtWashByName: null,
+        updatedAt: serverTimestamp(),
+        updatedByUid: user?.uid || "",
+        updatedByName: clean(user?.displayName || ""),
+        updatedByEmail: clean(user?.email || ""),
+        lastEditedAtMs: Date.now(),
+        lastEditedBy: user?.uid || "",
+        lastEditedRole: currentSession?.role || "unknown",
+        lastEditedFields: [
+          "keyMissingAtWash",
+          "keyMissingAtWashAtMs",
+          "keyMissingAtWashBy",
+          "keyMissingAtWashByName",
+        ],
+      });
 
       await completeRequest(activeRequest.id);
       if (activeNotificationId) {
         await resolveNotificationRequest(activeNotificationId);
       }
 
+      // Always resolve the advisor alert for this RO.
       const advisorAlertId = `key-missing-advisor-${freshTicket.id}`;
-      const advisorAlert = await getDoc(doc(db, "notificationRequests", advisorAlertId));
-      if (advisorAlert.exists() && advisorAlert.data()?.status === "active") {
+      try {
         await resolveNotificationRequest(advisorAlertId);
+      } catch (err) {
+        console.error("Could not resolve key-missing advisor alert:", err);
       }
 
       setMsg("Key at wash. Sent to the wash board.");

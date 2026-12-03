@@ -336,7 +336,19 @@ async function handleFinish() {
       moveStartedByName: "",
       moveStartedAtMs: null,
       activeRequestId: "",
+      activeRequestNotificationId: "",
+      activeRequestType: "",
       activeRequestTitle: "",
+      activeRequestStatus: "",
+      activeRequestTargetGroupId: "",
+      activeRequestTargetGroupName: "",
+      activeRequestRequestedByUid: "",
+      activeRequestRequestedByName: "",
+      activeRequestRequestedByCompanyId: "",
+      activeRequestCreatedAtMs: null,
+      activeRequestStartedAtMs: null,
+      activeRequestStartedByUid: "",
+      activeRequestStartedByName: "",
     };
 
     if (isWashRequest) {
@@ -357,8 +369,15 @@ async function handleFinish() {
     if (activeRequestId) {
       await completeRequest(activeRequestId);
     }
-    if (activeNotificationId) {
-      await resolveNotificationRequest(activeNotificationId);
+
+    // Always resolve the valet alert. Prefer the URL id, fall back to the RO field.
+    const notifToClear = activeNotificationId || currentRO.activeRequestNotificationId || "";
+    if (notifToClear) {
+      try {
+        await resolveNotificationRequest(notifToClear);
+      } catch (err) {
+        console.error("Could not resolve notification on finish:", err);
+      }
     }
 
     showMessage("Finished.");
