@@ -25,6 +25,14 @@ import {
   formatAreaLot,
 } from "./move-locate-helpers.js";
 import { getROTag, getROArea, getROLot, findROByTag, buildBlockedByChain } from "./move-locate-move.js";
+import { renderParkingAvailability } from "./move-locate-parking.js?v=3";
+import {
+  initLotTagList,
+  openLotTagList,
+  refreshLotTagList,
+  hideLotTagList,
+} from "./move-locate-lot-list.js?v=3";
+import { escapeHtml } from "./move-locate-helpers.js";
 import {
   completeRequest,
   releaseRequestInProgress,
@@ -139,6 +147,7 @@ async function loadLocations() {
     const locations = await getActiveLocations();
     groupedLocations = groupLocationsByArea(locations);
     fillAreas();
+    drawParking();
   } catch (err) {
     showMessage("Could not load locations.");
   }
@@ -147,10 +156,40 @@ async function loadLocations() {
 async function loadROs() {
   try {
     lastROs = await getDealerROs();
+    drawParking();
   } catch (err) {
     console.error(err);
   }
 }
+
+function drawParking() {
+  const list = document.getElementById("parkingAvailabilityList");
+  if (!list || !Object.keys(groupedLocations).length) return;
+
+  renderParkingAvailability({
+    parkingAvailabilityList: list,
+    groupedLocations,
+    ros: lastROs,
+    getROArea,
+    getROLot,
+    onLotDoubleTap: (area, lot) => {
+      openLotTagList(area, lot);
+    },
+  });
+}
+
+initLotTagList({
+  getROs: () => lastROs,
+  helpers: {
+    getROTag,
+    getROArea,
+    getROLot,
+    normalizeTag,
+    formatAreaLot,
+    escapeHtml,
+  },
+  onUpdateLocation: () => {},
+});
 
 function fillAreas() {
   areaSelect.innerHTML = '<option value="">Select area...</option>';
