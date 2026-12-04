@@ -241,19 +241,26 @@ function processNewNotificationAlerts(notifications = []) {
     ) {
       ringingNotificationIds.add(notification.id);
       popupNotificationIds.add(notification.id);
-    } else if (isFinishMoveNagNotification(notification)) {
+    } else if (
+      isFinishMoveNagNotification(notification) ||
+      String(notification.eventType || "").trim() === "waiter_alert"
+    ) {
       const pulseAt = Number(
         notification.updatedAtMs || notification.createdAtMs || 0,
       );
       const lastPulse = Number(finishMoveNagPulseAt.get(notification.id) || 0);
       if (pulseAt > lastPulse) {
         ringingNotificationIds.add(notification.id);
+        popupNotificationIds.add(notification.id);
         finishMoveNagPulseAt.set(notification.id, pulseAt);
       }
     }
 
     alertedNotificationIds.add(notification.id);
-    if (isFinishMoveNagNotification(notification)) {
+    if (
+      isFinishMoveNagNotification(notification) ||
+      String(notification.eventType || "").trim() === "waiter_alert"
+    ) {
       const pulseAt = Number(
         notification.updatedAtMs || notification.createdAtMs || 0,
       );
@@ -739,11 +746,11 @@ function renderDesktopPopups(notifications = []) {
         <div class="dexp-notification-title">${escapeHtml(item.title)}</div>
         <div class="dexp-notification-message">${escapeHtml(item.message)}</div>
         <div class="dexp-notification-actions">
-          ${item.route && !isAppointmentArrivedNotification(item)
+          ${item.route && !isAppointmentArrivedNotification(item) && String(item.eventType || "").trim() !== "waiter_alert"
           ? `<button type="button" class="dexp-notification-open" data-popup-open-id="${escapeHtml(item.id)}">Open</button>`
           : ""
         }
-          <button type="button" class="dexp-notification-open" data-popup-dismiss-id="${escapeHtml(item.id)}" style="margin-left:8px;">Hide</button>
+          <button type="button" class="dexp-notification-open" data-popup-dismiss-id="${escapeHtml(item.id)}" style="margin-left:8px;">${String(item.eventType || "").trim() === "waiter_alert" ? "OK" : "Hide"}</button>
         </div>
       </div>
     `,
@@ -938,6 +945,19 @@ function renderNotificationCard(item) {
                 data-open-notification-id="${item.id}"
               >
                 Open
+              </button>
+            `
+      : ""
+    }
+
+        ${eventType === "waiter_alert"
+      ? `
+              <button
+                type="button"
+                class="dexp-notification-open"
+                data-dismiss-notification-id="${item.id}"
+              >
+                OK
               </button>
             `
       : ""

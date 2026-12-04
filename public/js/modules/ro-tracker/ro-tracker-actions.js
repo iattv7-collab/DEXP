@@ -277,7 +277,7 @@ async function handleCheckboxChange(checkbox, getROById) {
 
         waiterMarkedAtMs: checked ? now : null,
 
-        waiterNextReminderAtMs: checked ? now + 2 * 60 * 1000 : null, // TEST: 2 minutes
+        waiterNextReminderAtMs: checked ? now + 60 * 60 * 1000 : null,
 
         waiterReminderCount: 0,
         waiterLastSentAtMs: null,
