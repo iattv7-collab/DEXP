@@ -311,7 +311,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         customerWaiting: checked,
         isWaiter: checked,
         waiterMarkedAtMs: checked ? now : null,
-        waiterNextReminderAtMs: checked ? now + 60 * 1000 : null, // TEST: 1 minute
+        waiterNextReminderAtMs: checked ? now + 2 * 60 * 1000 : null, // TEST: 2 minutes
         waiterReminderCount: 0,
         waiterLastSentAtMs: null,
         updatedAt: serverTimestamp(),

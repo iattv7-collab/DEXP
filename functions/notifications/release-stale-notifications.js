@@ -252,7 +252,7 @@ const releaseStaleNotifications = onSchedule(
 
             let nextReminderAtMs =
               scheduledReminderAtMs +
-              30 * 1000; // TEST: 30 seconds
+              60 * 1000; // TEST: 1 minute
 
             // Skip missed intervals instead of creating
             // several old reminders.
@@ -260,7 +260,7 @@ const releaseStaleNotifications = onSchedule(
               nextReminderAtMs <= now
             ) {
               nextReminderAtMs +=
-                30 * 1000; // TEST: 30 seconds
+                60 * 1000; // TEST: 1 minute
             }
 
             transaction.update(
