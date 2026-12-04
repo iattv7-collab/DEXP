@@ -160,7 +160,7 @@ const releaseStaleNotifications = onSchedule(
             }
 
             const notificationId =
-              `waiter-${currentSnapshot.id}-${scheduledReminderAtMs}`;
+              `waiter-${currentSnapshot.id}`;
 
             const notificationRef =
               firestore
@@ -169,96 +169,90 @@ const releaseStaleNotifications = onSchedule(
                 )
                 .doc(notificationId);
 
-            const notificationSnapshot =
-              await transaction.get(
-                notificationRef,
+            const roNumber =
+              String(
+                ro.roNumber || "",
               );
 
-            if (
-              !notificationSnapshot.exists
-            ) {
-              const roNumber =
-                String(
-                  ro.roNumber || "",
-                );
+            const tagNumber =
+              String(
+                ro.tagNumber || "",
+              );
 
-              const tagNumber =
-                String(
-                  ro.tagNumber || "",
-                );
+            transaction.set(
+              notificationRef,
+              {
+                id: notificationId,
+                dealerId,
 
-              transaction.set(
-                notificationRef,
-                {
-                  id: notificationId,
-                  dealerId,
+                module: "ro-tracker",
+                eventType:
+                  "waiter_alert",
 
-                  module: "ro-tracker",
-                  eventType:
-                    "waiter_alert",
+                title:
+                  "Waiter Follow-Up Due",
 
-                  title:
-                    "Waiter Follow-Up Due",
-
-                  message:
-                    buildWaiterReminderMessage(
-                      roNumber,
-                      tagNumber,
-                    ),
-
-                  status: "active",
-
-                  targetType: "user",
-                  targetUserId:
-                    advisorId,
-
-                  targetUserName:
-                    ro.advisorName || "",
-
-                  route:
-                    "/pages/ro-tracker/index.html",
-
-                  routeParams: {
-                    roId:
-                      currentSnapshot.id,
-
+                message:
+                  buildWaiterReminderMessage(
                     roNumber,
                     tagNumber,
-                  },
+                  ),
 
-                  relatedRoId:
+                status: "active",
+
+                targetType: "user",
+                targetUserId:
+                  advisorId,
+
+                targetUserName:
+                  ro.advisorName || "",
+
+                route:
+                  "/pages/ro-tracker/index.html",
+
+                routeParams: {
+                  roId:
                     currentSnapshot.id,
 
-                  relatedRoNumber:
-                    roNumber,
-
-                  relatedTagNumber:
-                    tagNumber,
-
-                  openedBy: "",
-                  openedByName: "",
-                  openedAtMs: null,
-
-                  createdAt:
-                    admin.firestore
-                      .FieldValue
-                      .serverTimestamp(),
-
-                  createdAtMs: now,
-
-                  updatedAt:
-                    admin.firestore
-                      .FieldValue
-                      .serverTimestamp(),
-
-                  updatedAtMs: now,
+                  roNumber,
+                  tagNumber,
                 },
-              );
-            }
+
+                relatedRoId:
+                  currentSnapshot.id,
+
+                relatedRoNumber:
+                  roNumber,
+
+                relatedTagNumber:
+                  tagNumber,
+
+                openedBy: "",
+                openedByName: "",
+                openedAtMs: null,
+
+                dismissedBy: {},
+
+                createdAt:
+                  admin.firestore
+                    .FieldValue
+                    .serverTimestamp(),
+
+                createdAtMs: now,
+
+                updatedAt:
+                  admin.firestore
+                    .FieldValue
+                    .serverTimestamp(),
+
+                updatedAtMs: now,
+              },
+              { merge: true },
+            );
 
             let nextReminderAtMs =
               scheduledReminderAtMs +
-              30 * 60 * 1000;
+              30 * 1000; // TEST: 30 seconds
 
             // Skip missed intervals instead of creating
             // several old reminders.
@@ -266,7 +260,7 @@ const releaseStaleNotifications = onSchedule(
               nextReminderAtMs <= now
             ) {
               nextReminderAtMs +=
-                30 * 60 * 1000;
+                30 * 1000; // TEST: 30 seconds
             }
 
             transaction.update(
@@ -291,9 +285,7 @@ const releaseStaleNotifications = onSchedule(
               },
             );
 
-            return (
-              !notificationSnapshot.exists
-            );
+            return true;
           },
         );
 
