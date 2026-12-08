@@ -447,6 +447,7 @@ export async function completeRequest(requestId) {
       module: "requests",
       eventType: "request_completed",
       message: request.title || "Request completed",
+      skipAdvisorCheck: true,
     });
   }
 
@@ -529,6 +530,7 @@ export async function cancelRequest(request = {}) {
       module: "requests",
       eventType: "request_cancelled",
       message: request.title || "Request cancelled",
+      skipAdvisorCheck: true,
     });
   }
 
