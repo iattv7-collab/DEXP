@@ -209,6 +209,7 @@ async function markPickedUp(row) {
           module: "pickup-request",
           eventType: "picked_up_updated",
           message: "Customer picked up",
+          skipAdvisorCheck: true,
         },
       );
     }

@@ -148,7 +148,7 @@ export async function updateROLocation(roId, updates = {}, options = {}) {
   const before = snapshot.data();
 
   if (before[ROS_FIELDS.dealerId] !== session.dealerId) {
-    throw new Error("RO not found or access denied.");
+    throw new Error("Access denied.");
   }
 
   if (String(before[ROS_FIELDS.status] || "").toLowerCase() === ROS_STATUS.ARCHIVED) {
@@ -182,10 +182,15 @@ export async function updateROLocation(roId, updates = {}, options = {}) {
 export async function updateRO(roId, updates = {}, options = {}) {
   const session = requireDealerSession();
 
-  const before = await getROForWrite(roId, session);
+  const before = await getROForWrite(roId, session, options);
 
   if (!before) {
-    throw new Error("RO not found or access denied.");
+    const roRef = doc(db, ROS_COLLECTION, roId);
+    const snapshot = await getDoc(roRef);
+    if (!snapshot.exists()) {
+      throw new Error("RO not found.");
+    }
+    throw new Error("Access denied. Let the advisor.");
   }
 
   const roRef = doc(db, ROS_COLLECTION, roId);
@@ -759,7 +764,7 @@ function buildROVisibilityQuery(rosRef, session, options = {}) {
   );
 }
 
-async function getROForWrite(roId, session) {
+async function getROForWrite(roId, session, options = {}) {
   const roRef = doc(db, ROS_COLLECTION, roId);
   const snapshot = await getDoc(roRef);
 
@@ -769,20 +774,24 @@ async function getROForWrite(roId, session) {
 
   const ro = snapshot.data();
 
-  if (!canAccessRO(ro, session)) {
+  if (!canAccessRO(ro, session, options)) {
     return null;
   }
 
   return ro;
 }
 
-function canAccessRO(ro = {}, session = {}) {
+function canAccessRO(ro = {}, session = {}, options = {}) {
   if (!session?.dealerId) {
     return false;
   }
 
   if (ro[ROS_FIELDS.dealerId] !== session.dealerId) {
     return false;
+  }
+
+  if (options.skipAdvisorCheck) {
+    return true;
   }
 
   if (canSeeDealerWideROs(session)) {
