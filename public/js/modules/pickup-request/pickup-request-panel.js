@@ -6,19 +6,27 @@ import { getActiveRequestTypes } from "/js/services/firestore/request-types-serv
 import {
   createRequest,
   completeRequest,
-  watchActiveRequests,
+  watchDealerRequests,
 } from "/js/services/firestore/requests-service.js";
+import {
+  doc,
+  updateDoc,
+  serverTimestamp,
+} from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
+import { db } from "/js/services/firebase/firestore.js";
 import {
   findActiveROByNumber,
   findActiveROByTag,
   updateRO,
 } from "/js/services/firestore/ros-service.js";
+import { getPickupSettings } from "/js/services/firestore/pickup-settings-service.js";
 
 const POS_KEY_PREFIX = "dexp_pickup_panel_pos_";
 let started = false;
 let unsubscribe = null;
 let currentRows = [];
 let pickupTypeCache = null;
+let pickupDestinationLabel = "";
 
 export function initPickupRequestPanel() {
   if (started) return;
@@ -30,10 +38,28 @@ export function initPickupRequestPanel() {
   ensurePanel();
   restorePosition();
 
-  unsubscribe = watchActiveRequests((rows) => {
+  getPickupSettings()
+    .then((settings) => {
+      pickupDestinationLabel = settings?.destinationLabel || "";
+      renderPanelRows();
+    })
+    .catch(() => {});
+
+  const TWO_HOURS = 2 * 60 * 60 * 1000;
+  unsubscribe = watchDealerRequests((rows) => {
+    const now = Date.now();
     const mine = (Array.isArray(rows) ? rows : [])
       .filter((row) => row.requestedByUid === session.uid)
       .filter((row) => isPickupRequest(row))
+      .filter((row) => {
+        const status = String(row.status || "");
+        if (status === "active" || status === "in_progress") return true;
+        if (status === "completed" && !row.advisorConfirmedAtMs) {
+          const done = Number(row.completedAtMs || 0);
+          return done && now - done < TWO_HOURS;
+        }
+        return false;
+      })
       .sort((a, b) => Number(a.createdAtMs || 0) - Number(b.createdAtMs || 0));
 
     currentRows = mine;
@@ -214,6 +240,18 @@ async function markPickedUp(row) {
       );
     }
 
+    if (row.id) {
+      try {
+        await updateDoc(doc(db, "requests", row.id), {
+          advisorConfirmedAtMs: Date.now(),
+          updatedAt: serverTimestamp(),
+          updatedAtMs: Date.now(),
+        });
+      } catch (e) {
+        console.warn("Could not stamp advisor confirmed.", e);
+      }
+    }
+
     await completeRequest(row.id);
   } catch (error) {
     alert(error?.message || "Could not mark picked up.");
@@ -261,13 +299,27 @@ function renderPanelRows() {
 }
 
 function renderPanelRow(row) {
-  const waiting = String(row.status || "") !== "in_progress";
-  const cls = waiting ? "is-waiting" : "is-progress";
+  const status = String(row.status || "");
+  const inProgress = status === "in_progress";
+  const done = status === "completed";
+  let cls = "is-waiting";
+  let statusText = "Waiting for valet";
+  if (inProgress) {
+    cls = "is-progress";
+    const who = row.startedByName || "Valet";
+    statusText = `${who} got it`;
+  } else if (done) {
+    cls = "is-done";
+    const where = row.parkedLocation || pickupDestinationLabel || "the pickup location";
+    statusText = `Car is ready at ${where}`;
+  }
+
   const vehicle = row.vehicleLabel || "";
   const customer = row.customerName || "";
 
   return `
     <div class="dexp-pickup-row ${cls}">
+      <div class="dexp-pickup-status">${escapeHtml(statusText)}</div>
       <div class="dexp-pickup-cell">
         <span>RO</span>
         <strong>${escapeHtml(row.roNumber || "")}</strong>
@@ -510,9 +562,25 @@ function ensureStyles() {
       padding: 10px;
       border-radius: 10px;
       background: #f8fafc;
+      flex-wrap: wrap;
     }
     .dexp-pickup-row.is-waiting { background: #fee2e2; }
     .dexp-pickup-row.is-progress { background: #dcfce7; }
+    .dexp-pickup-row.is-done { background: #dbeafe; }
+    .dexp-pickup-status {
+      width: 100%;
+      font-size: 13px;
+      font-weight: 600;
+      color: #0f172a;
+      margin-bottom: 4px;
+    }
+    .dexp-pickup-row.is-done .dexp-pickup-status {
+      animation: dexp-pickup-pulse 1.6s ease-in-out infinite;
+    }
+    @keyframes dexp-pickup-pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.45; }
+    }
     .dexp-pickup-cell {
       min-width: 70px;
       flex: 1;

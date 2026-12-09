@@ -15,6 +15,8 @@ import {
   markRequestInProgress,
   releaseRequestInProgress,
 } from "/js/services/firestore/requests-service.js";
+import { doc, updateDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
+import { db } from "/js/firebase/firestore.js";
 import {
   resolveNotificationRequest,
   releaseNotificationRequest,
@@ -236,6 +238,16 @@ async function finishMove() {
     );
 
     if (requestId) {
+      try {
+        await updateDoc(doc(db, "requests", requestId), {
+          parkedLocation: destination.destinationLabel || "",
+          parkedArea: destination.destinationArea || "",
+          updatedAt: serverTimestamp(),
+          updatedAtMs: Date.now(),
+        });
+      } catch (e) {
+        console.warn("Could not stamp parked location.", e);
+      }
       await completeRequest(requestId);
     }
 
