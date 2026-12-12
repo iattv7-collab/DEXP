@@ -21,6 +21,10 @@ import {
   getPickupSettings,
   updatePickupSettings,
 } from "/js/services/firestore/pickup-settings-service.js";
+import {
+  getTechQuickSettings,
+  updateTechQuickSettings,
+} from "/js/services/firestore/tech-quick-settings-service.js";
 
 protectRoute({
   allowedModules: [MODULES.MOVE_LOCATE],
@@ -67,9 +71,13 @@ function initializeLocationSettings() {
   loadAreas();
   loadLocations();
   loadPickupDestination();
+  loadTechQuick();
   document
     .getElementById("savePickupDestinationButton")
     ?.addEventListener("click", savePickupDestination);
+  document
+    .getElementById("saveTechQuickButton")
+    ?.addEventListener("click", saveTechQuick);
 }
 
 async function handleCreateArea() {
@@ -675,4 +683,47 @@ async function savePickupDestination() {
   });
 
   showMessage("Pickup destination saved.");
+}
+
+async function loadTechQuick() {
+  const park = document.getElementById("techParkSelect");
+  const wash = document.getElementById("techWashSelect");
+  const roof = document.getElementById("techRoofSelect");
+  if (!park || !wash || !roof) return;
+
+  const locations = (await getAllLocations()).filter(
+    (location) => location.active !== false,
+  );
+  const settings = await getTechQuickSettings();
+
+  const fill = (select, selectedId) => {
+    select.innerHTML = `<option value="">Select lot...</option>`;
+    locations
+      .sort((a, b) => String(a.label || "").localeCompare(String(b.label || "")))
+      .forEach((location) => {
+        const option = document.createElement("option");
+        option.value = location.id;
+        option.textContent = `${formatArea(location.area)} / ${location.label}`;
+        select.appendChild(option);
+      });
+    if (selectedId) select.value = selectedId;
+  };
+
+  fill(park, settings.parkLocationId);
+  fill(wash, settings.washLocationId);
+  fill(roof, settings.roofLocationId);
+}
+
+async function saveTechQuick() {
+  const park = document.getElementById("techParkSelect");
+  const wash = document.getElementById("techWashSelect");
+  const roof = document.getElementById("techRoofSelect");
+
+  await updateTechQuickSettings({
+    parkLocationId: park?.value || "",
+    washLocationId: wash?.value || "",
+    roofLocationId: roof?.value || "",
+  });
+
+  showMessage("Tech Simple destinations saved.");
 }
