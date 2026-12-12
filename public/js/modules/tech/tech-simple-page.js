@@ -109,11 +109,13 @@ async function findTag() {
 
     currentRo = ro;
     const vehicle = [ro.year, ro.make, ro.model].filter(Boolean).join(" ");
+    const washLine = washStatusLine(ro);
     $("carCard").innerHTML = `
       <div><b>Tag ${escapeHtml(ro.tagNumber || tag)}</b></div>
       <div>RO: ${escapeHtml(ro.roNumber || "")}</div>
       <div>${escapeHtml(vehicle || "Vehicle")}</div>
       <div>Location: ${escapeHtml(ro.currentLocation || "Not set")}</div>
+      ${washLine}
     `;
     $("carCard").hidden = false;
     $("actions").hidden = false;
@@ -121,6 +123,24 @@ async function findTag() {
     console.error(err);
     setMsg(err.message || "Search failed.", "fail");
   }
+}
+
+function washStatusLine(ro) {
+  const status = String(ro?.washStatus || "").toLowerCase();
+  if (!status) return "";
+
+  let label = "";
+  if (["queued", "pending", "rewash_requested"].includes(status)) {
+    label = "At wash";
+  } else if (status === "washing") {
+    label = "Washing";
+  } else if (status === "washed") {
+    label = "Washed";
+  }
+
+  if (!label) return "";
+
+  return `<div style="color:#0b3d91; font-weight:700; margin-top:4px;">${label}</div>`;
 }
 
 async function onAction(event) {
