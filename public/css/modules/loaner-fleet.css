@@ -361,3 +361,22 @@
   cursor: not-allowed;
   filter: grayscale(0.35);
 }
+
+.save-row-btn:not(:disabled) {
+  background: #1e40af;
+  color: #fff;
+  border: 1px solid #1e40af;
+  font-weight: 700;
+  box-shadow: 0 0 0 2px rgba(30, 64, 175, 0.35);
+  animation: update-pulse 1.4s ease-in-out infinite;
+}
+
+.save-row-btn:not(:disabled):hover {
+  background: #1d4ed8;
+  color: #fff;
+}
+
+@keyframes update-pulse {
+  0%, 100% { box-shadow: 0 0 0 2px rgba(30, 64, 175, 0.35); }
+  50% { box-shadow: 0 0 0 5px rgba(30, 64, 175, 0.15); }
+}

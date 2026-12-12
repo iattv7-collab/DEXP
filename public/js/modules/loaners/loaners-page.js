@@ -36,6 +36,7 @@ import {
   decodeVinLive,
 } from "/js/modules/loaners/vin-scanner.js?v=2";
 import { openLoanerTrip } from "/js/modules/loaners/loaner-trips.js?v=2";
+import { getAllUsers } from "/js/services/firestore/users-service.js";
 import { showLoanerFilesTab, addLoanerStartPicker } from "/js/modules/loaners/loaner-subtabs.js?v=3";
 
 const $ = (id) => document.getElementById(id);
@@ -489,14 +490,14 @@ document.addEventListener("DOMContentLoaded", async () => {
     { key: "model", label: "Model" },
     { key: "plate", label: "Plate" },
     { key: "ro", label: "RO" },
-    { key: "status", label: "Status" },
-    { key: "location", label: "Location" },
-    { key: "returned", label: "Status Date" },
-    { key: "received", label: "Received By" },
     { key: "mileage", label: "Mileage" },
     { key: "fuel", label: "Fuel" },
+    { key: "location", label: "Location" },
     { key: "damage", label: "Damage" },
     { key: "notes", label: "Notes" },
+    { key: "returned", label: "Status Date" },
+    { key: "received", label: "Received By" },
+    { key: "status", label: "Status" },
   ];
   let fleetHidden = new Set();
 
@@ -810,6 +811,123 @@ document.addEventListener("DOMContentLoaded", async () => {
     });
   }
 
+  async function promptAddMissingRo(roNumber, roInputEl) {
+    function clearTypedRo() {
+      if (!roInputEl) return;
+      roInputEl.value = "";
+      roInputEl.dispatchEvent(new Event("input", { bubbles: true }));
+    }
+
+    const want = confirm(
+      `RO # ${roNumber} is not in Tracker. Add it?`,
+    );
+    if (!want) {
+      clearTypedRo();
+      return;
+    }
+
+    const overlay = document.createElement("div");
+    overlay.className = "ro-column-settings-overlay";
+
+    const modal = document.createElement("div");
+    modal.className = "ro-column-settings-modal";
+
+    const title = document.createElement("h3");
+    title.textContent = "Add RO";
+
+    const help = document.createElement("p");
+    help.textContent = "Tag and advisor are required.";
+
+    function field(labelText, control) {
+      const wrap = document.createElement("label");
+      wrap.style.display = "block";
+      wrap.style.margin = "10px 0";
+      const span = document.createElement("span");
+      span.textContent = labelText;
+      span.style.display = "block";
+      span.style.fontWeight = "600";
+      span.style.marginBottom = "4px";
+      wrap.appendChild(span);
+      control.style.width = "100%";
+      control.style.boxSizing = "border-box";
+      wrap.appendChild(control);
+      return wrap;
+    }
+
+    const roInput = document.createElement("input");
+    roInput.value = roNumber;
+    roInput.readOnly = true;
+
+    const tagInput = document.createElement("input");
+    tagInput.placeholder = "Tag number";
+
+    const advisorSelect = document.createElement("select");
+    advisorSelect.innerHTML = `<option value="">Select advisor...</option>`;
+    try {
+      const users = await getAllUsers();
+      users
+        .filter((user) => user.role === "advisor" && user.active !== false)
+        .sort((a, b) =>
+          String(a.displayName || a.companyId || "").localeCompare(
+            String(b.displayName || b.companyId || ""),
+          ),
+        )
+        .forEach((advisor) => {
+          const option = document.createElement("option");
+          option.value = String(advisor.companyId || "").trim();
+          option.textContent = `${advisor.displayName || "Advisor"} (${advisor.companyId || ""})`;
+          advisorSelect.appendChild(option);
+        });
+    } catch (err) {
+      console.error(err);
+    }
+
+    const buttonRow = document.createElement("div");
+    buttonRow.className = "ro-column-settings-actions";
+
+    const cancelButton = document.createElement("button");
+    cancelButton.type = "button";
+    cancelButton.textContent = "Cancel";
+
+    const saveButton = document.createElement("button");
+    saveButton.type = "button";
+    saveButton.textContent = "Save";
+
+    cancelButton.addEventListener("click", () => {
+      clearTypedRo();
+      document.body.removeChild(overlay);
+    });
+
+    saveButton.addEventListener("click", () => {
+      const tag = String(tagInput.value || "").trim();
+      const advisor = String(advisorSelect.value || "").trim();
+      if (!tag) {
+        alert("Tag is required.");
+        return;
+      }
+      if (!advisor) {
+        alert("Advisor is required.");
+        return;
+      }
+      document.body.removeChild(overlay);
+      alert(`Ready to add RO ${roNumber}, tag ${tag}, advisor ${advisor}. Write comes next.`);
+    });
+
+    buttonRow.appendChild(cancelButton);
+    buttonRow.appendChild(saveButton);
+
+    modal.appendChild(title);
+    modal.appendChild(help);
+    modal.appendChild(field("RO", roInput));
+    modal.appendChild(field("Tag", tagInput));
+    modal.appendChild(field("Advisor", advisorSelect));
+    modal.appendChild(buttonRow);
+
+    overlay.appendChild(modal);
+    document.body.appendChild(overlay);
+    tagInput.focus();
+  }
+
   async function saveRow(vin) {
     const cleanVin = normalizeVin(vin);
 
@@ -849,7 +967,10 @@ document.addEventListener("DOMContentLoaded", async () => {
       const roDoc = await findRoByNumber(assignedRo);
 
       if (!roDoc) {
-        alert(`RO # ${assignedRo} was not found in RO Tracker.`);
+        await promptAddMissingRo(
+          assignedRo,
+          document.getElementById(`ro-${safeId}`),
+        );
         return;
       }
 
