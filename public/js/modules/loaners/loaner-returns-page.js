@@ -35,7 +35,7 @@ import {
 } from "/js/modules/loaners/vin-scanner.js?v=2";
 import { closeLoanerTrip } from "/js/modules/loaners/loaner-trips.js?v=2";
 import { uploadLoanerDamagePhotos } from "/js/modules/loaners/loaner-damage-photos.js";
-import { showLoanerFilesTab } from "/js/modules/loaners/loaner-subtabs.js?v=2";
+import { showLoanerFilesTab, addLoanerStartPicker } from "/js/modules/loaners/loaner-subtabs.js?v=3";
 
 const VIN_REJECT_NOT_IN_FLEET =
   "VIN rejected — not in loaner fleet. Try again.";
@@ -1238,6 +1238,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   await load();
   await updateCounts();
   showLoanerFilesTab();
+  addLoanerStartPicker();
 
   const pendingNativeVin = sessionStorage.getItem(NATIVE_VIN_KEY);
   if (pendingNativeVin) {

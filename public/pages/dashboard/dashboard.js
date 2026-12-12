@@ -101,7 +101,29 @@ function renderWelcome(session) {
 function renderModules() {
   modulesContainer.innerHTML = "";
 
+  const loanerKeys = [
+    "loaner-fleet",
+    "loaner-returns",
+    "loaner-wash",
+    "loaner-files",
+  ];
+  const hasAnyLoaner = loanerKeys.some((key) => canAccessModule(key));
+
+  if (hasAnyLoaner) {
+    const landing = getLoanerLanding();
+    const loanerBtn = document.createElement("button");
+    loanerBtn.className = "dashboard-module-button";
+    loanerBtn.innerHTML = `<div>Loaners</div>`;
+    loanerBtn.addEventListener("click", () => {
+      navigateTo(landing);
+    });
+    modulesContainer.appendChild(loanerBtn);
+  }
+
   Object.entries(MODULE_CONFIG).forEach(([moduleKey, config]) => {
+    if (loanerKeys.includes(moduleKey)) {
+      return;
+    }
     if (!canAccessModule(moduleKey)) {
       return;
     }
@@ -121,6 +143,19 @@ function renderModules() {
     modulesContainer.appendChild(button);
   });
 
+}
+
+function getLoanerLanding() {
+  const session = getSession();
+  const choice = String(session?.profile?.loanerLanding || "returns");
+  const routes = {
+    returns: "/pages/loaner-returns/loaner-returns.html",
+    fleet: "/pages/loaner-fleet/loaner-fleet.html",
+    files: "/pages/loaner-fleet/loaner-files.html",
+    manage: "/pages/loaner-fleet/loaner-manage.html",
+    wash: "/pages/loaner-wash/loaner-wash.html",
+  };
+  return routes[choice] || routes.returns;
 }
 
 async function addTeamLeaderTile(session) {

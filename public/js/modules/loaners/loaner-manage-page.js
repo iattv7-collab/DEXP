@@ -21,7 +21,7 @@ import {
   passesVinChecksum,
   scanVinWithCamera,
 } from "/js/modules/loaners/vin-scanner.js?v=2";
-import { showLoanerFilesTab } from "/js/modules/loaners/loaner-subtabs.js?v=2";
+import { showLoanerFilesTab, addLoanerStartPicker } from "/js/modules/loaners/loaner-subtabs.js?v=3";
 
 protectRoute({ allowedModules: ["loaner-fleet"] });
 
@@ -40,6 +40,7 @@ window.addEventListener("dexp-session-ready", () => {
   currentDealerId = session?.dealerId || "";
   renderAppHeader({ title: "Manage Fleet", showHome: true });
   showLoanerFilesTab();
+  addLoanerStartPicker();
   wireAddForm();
   wireImport();
   $("manageFleetSearch")?.addEventListener("input", (event) => {

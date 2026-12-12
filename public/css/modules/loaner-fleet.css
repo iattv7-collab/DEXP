@@ -291,3 +291,73 @@
   opacity: 1;
   cursor: pointer;
 }
+
+.ro-column-settings-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.35);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 99999;
+}
+
+.ro-column-settings-modal {
+  background: #fff;
+  width: 420px;
+  max-width: 92vw;
+  max-height: 80vh;
+  overflow-y: auto;
+  border-radius: 10px;
+  padding: 20px;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, .3);
+  font-family: "Times New Roman", Times, serif;
+}
+
+.ro-column-settings-modal h3 {
+  margin-top: 0;
+  margin-bottom: 8px;
+}
+
+.ro-column-settings-list {
+  display: grid;
+  gap: 8px;
+  margin-top: 16px;
+  margin-bottom: 20px;
+}
+
+.ro-column-settings-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.ro-column-settings-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.loaner-fleet-table.hide-col-unit .col-unit,
+.loaner-fleet-table.hide-col-last8 .col-last8,
+.loaner-fleet-table.hide-col-year .col-year,
+.loaner-fleet-table.hide-col-make .col-make,
+.loaner-fleet-table.hide-col-model .col-model,
+.loaner-fleet-table.hide-col-plate .col-plate,
+.loaner-fleet-table.hide-col-ro .col-ro,
+.loaner-fleet-table.hide-col-status .col-status,
+.loaner-fleet-table.hide-col-location .col-location,
+.loaner-fleet-table.hide-col-returned .col-returned,
+.loaner-fleet-table.hide-col-received .col-received,
+.loaner-fleet-table.hide-col-mileage .col-mileage,
+.loaner-fleet-table.hide-col-fuel .col-fuel,
+.loaner-fleet-table.hide-col-damage .col-damage,
+.loaner-fleet-table.hide-col-notes .col-notes {
+  display: none;
+}
+
+.loaner-small-action-button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  filter: grayscale(0.35);
+}

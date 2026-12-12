@@ -14,7 +14,7 @@ import { getSession } from "/js/core/session.js";
 import { MODULES } from "/js/config/modules.js";
 import { protectRoute } from "/js/core/router.js";
 import { renderAppHeader } from "/js/shared/app-header.js";
-import { showLoanerFilesTab } from "/js/modules/loaners/loaner-subtabs.js?v=2";
+import { showLoanerFilesTab, addLoanerStartPicker } from "/js/modules/loaners/loaner-subtabs.js?v=3";
 
 import {
   collection,
@@ -301,6 +301,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   listenToWashQueue();
   showLoanerFilesTab();
+  addLoanerStartPicker();
 
   window.addEventListener("beforeunload", () => {
     if (unsubscribeWashQueue) {

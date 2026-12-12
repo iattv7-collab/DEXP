@@ -36,7 +36,7 @@ import {
   decodeVinLive,
 } from "/js/modules/loaners/vin-scanner.js?v=2";
 import { openLoanerTrip } from "/js/modules/loaners/loaner-trips.js?v=2";
-import { showLoanerFilesTab } from "/js/modules/loaners/loaner-subtabs.js?v=2";
+import { showLoanerFilesTab, addLoanerStartPicker } from "/js/modules/loaners/loaner-subtabs.js?v=3";
 
 const $ = (id) => document.getElementById(id);
 
@@ -46,6 +46,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   });
 
   renderAppHeader();
+  setupFleetColumns();
 
   const video = $("scannerVideo");
   const status = $("scannerStatus");
@@ -480,6 +481,143 @@ document.addEventListener("DOMContentLoaded", async () => {
     return null;
   }
 
+  const FLEET_COLS = [
+    { key: "unit", label: "Unit #" },
+    { key: "last8", label: "Last 8" },
+    { key: "year", label: "Year" },
+    { key: "make", label: "Make" },
+    { key: "model", label: "Model" },
+    { key: "plate", label: "Plate" },
+    { key: "ro", label: "RO" },
+    { key: "status", label: "Status" },
+    { key: "location", label: "Location" },
+    { key: "returned", label: "Status Date" },
+    { key: "received", label: "Received By" },
+    { key: "mileage", label: "Mileage" },
+    { key: "fuel", label: "Fuel" },
+    { key: "damage", label: "Damage" },
+    { key: "notes", label: "Notes" },
+  ];
+  let fleetHidden = new Set();
+
+  function applyFleetColumns() {
+    const table = document.querySelector(".loaner-fleet-table");
+    if (!table) return;
+    FLEET_COLS.forEach((c) => {
+      table.classList.toggle(`hide-col-${c.key}`, fleetHidden.has(c.key));
+    });
+  }
+
+  async function loadFleetColumnSettings() {
+    const session = getSession();
+    if (!session?.uid) return;
+    try {
+      const ref = doc(db, "users", session.uid, "moduleSettings", "loaner-fleet");
+      const snap = await getDoc(ref);
+      const hidden = snap.exists() ? snap.data()?.hiddenColumnKeys : [];
+      fleetHidden = new Set(Array.isArray(hidden) ? hidden : []);
+    } catch (err) {
+      console.error(err);
+    }
+    applyFleetColumns();
+  }
+
+  async function saveFleetColumnSettings(hiddenKeys) {
+    const session = getSession();
+    if (!session?.uid) return;
+    const ref = doc(db, "users", session.uid, "moduleSettings", "loaner-fleet");
+    await setDoc(
+      ref,
+      { hiddenColumnKeys: hiddenKeys, updatedAt: serverTimestamp() },
+      { merge: true },
+    );
+  }
+
+  function openFleetColumnModal() {
+    const overlay = document.createElement("div");
+    overlay.className = "ro-column-settings-overlay";
+
+    const modal = document.createElement("div");
+    modal.className = "ro-column-settings-modal";
+
+    const title = document.createElement("h3");
+    title.textContent = "Fleet Columns";
+
+    const help = document.createElement("p");
+    help.textContent = "Choose which columns you want to see in the fleet list.";
+
+    const list = document.createElement("div");
+    list.className = "ro-column-settings-list";
+
+    const checkboxRefs = [];
+    FLEET_COLS.forEach((column) => {
+      const label = document.createElement("label");
+      label.className = "ro-column-settings-option";
+
+      const checkbox = document.createElement("input");
+      checkbox.type = "checkbox";
+      checkbox.value = column.key;
+      checkbox.checked = !fleetHidden.has(column.key);
+
+      const span = document.createElement("span");
+      span.textContent = column.label;
+
+      label.appendChild(checkbox);
+      label.appendChild(span);
+      list.appendChild(label);
+      checkboxRefs.push(checkbox);
+    });
+
+    const buttonRow = document.createElement("div");
+    buttonRow.className = "ro-column-settings-actions";
+
+    const cancelButton = document.createElement("button");
+    cancelButton.type = "button";
+    cancelButton.textContent = "Cancel";
+
+    const saveButton = document.createElement("button");
+    saveButton.type = "button";
+    saveButton.textContent = "Save";
+
+    cancelButton.addEventListener("click", () => {
+      document.body.removeChild(overlay);
+    });
+
+    saveButton.addEventListener("click", async () => {
+      const selected = checkboxRefs
+        .filter((checkbox) => checkbox.checked)
+        .map((checkbox) => checkbox.value);
+
+      if (!selected.length) {
+        alert("Select at least one column.");
+        return;
+      }
+
+      const hidden = FLEET_COLS.map((c) => c.key).filter((key) => !selected.includes(key));
+      fleetHidden = new Set(hidden);
+      applyFleetColumns();
+      await saveFleetColumnSettings(hidden);
+      document.body.removeChild(overlay);
+    });
+
+    buttonRow.appendChild(cancelButton);
+    buttonRow.appendChild(saveButton);
+
+    modal.appendChild(title);
+    modal.appendChild(help);
+    modal.appendChild(list);
+    modal.appendChild(buttonRow);
+    overlay.appendChild(modal);
+    document.body.appendChild(overlay);
+  }
+
+  function setupFleetColumns() {
+    const btn = document.getElementById("fleetColumnsBtn");
+    if (!btn) return;
+    btn.addEventListener("click", openFleetColumnModal);
+    loadFleetColumnSettings();
+  }
+
   function getFilteredRows() {
     const q = ($("fleetSearch")?.value || "").trim().toUpperCase();
 
@@ -609,6 +747,7 @@ document.addEventListener("DOMContentLoaded", async () => {
               type="button"
               data-vin="${escapeAttr(vin)}"
               class="save-row-btn loaner-small-action-button"
+              disabled
             >
               Update
             </button>
@@ -630,12 +769,37 @@ document.addEventListener("DOMContentLoaded", async () => {
     $("fleetTableBody").innerHTML = html;
 
     bindRowActions();
+    applyFleetColumns();
   }
 
   function bindRowActions() {
     document.querySelectorAll(".save-row-btn").forEach((btn) => {
+      const vin = btn.dataset.vin;
+      const safeId = makeSafeId(vin);
+      const row = btn.closest("tr");
+      const fields = [
+        document.getElementById(`ro-${safeId}`),
+        document.getElementById(`status-${safeId}`),
+        document.getElementById(`location-${safeId}`),
+        document.getElementById(`outmiles-${safeId}`),
+        document.getElementById(`notes-${safeId}`),
+      ].filter(Boolean);
+
+      fields.forEach((field) => {
+        field.dataset.original = field.value;
+        const check = () => {
+          const dirty = fields.some(
+            (f) => String(f.value).trim() !== String(f.dataset.original || "").trim(),
+          );
+          btn.disabled = !dirty;
+        };
+        field.addEventListener("input", check);
+        field.addEventListener("change", check);
+      });
+
       btn.addEventListener("click", async () => {
-        await saveRow(btn.dataset.vin);
+        if (btn.disabled) return;
+        await saveRow(vin);
       });
     });
 
@@ -983,6 +1147,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   currentSession = await waitForSession();
   currentDealerId = currentSession?.dealerId || "";
   showLoanerFilesTab();
+  addLoanerStartPicker();
 
   await load();
 
