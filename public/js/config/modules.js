@@ -28,6 +28,7 @@ export const MODULES = {
   QC: "qc",
   FOREMAN: "foreman",
   TECH: "tech",
+  TECH_SIMPLE: "tech-simple",
   ARCHIVE: "archive",
   DETAILS: "details",
   SHOP: "shop",
@@ -212,6 +213,13 @@ export const MODULE_CONFIG = {
     permission: PERMISSIONS.RO_TRACKER_VIEW,
   },
 
+  [MODULES.TECH_SIMPLE]: {
+    label: "Tech Simple",
+    route: "/pages/tech-simple/index.html",
+    icon: "build",
+    permission: PERMISSIONS.RO_TRACKER_VIEW,
+  },
+
   [MODULES.DETAILS]: {
     label: "Details",
     route: "/pages/details/details.html",
@@ -279,6 +287,12 @@ export const SELLABLE_MODULE_GROUPS = [
     id: "dispatch",
     label: "Dispatch",
     modules: [MODULES.FOREMAN, MODULES.TECH],
+  },
+
+  {
+    id: "tech-simple",
+    label: "Tech Simple",
+    modules: [MODULES.TECH_SIMPLE],
   },
 
   {
