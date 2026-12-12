@@ -9,19 +9,31 @@ export function showLoanerFilesTab() {
 
   const tabs = [
     ["loanerFleetTab", "loaner-fleet"],
+    ["loanerReturnsTab", "loaner-returns"],
+    ["loanerCheckoutTab", "loaner"],
+    ["loanerWashTab", "loaner-wash"],
     ["loanerManageTab", "loaner-fleet"],
     ["loanerFilesTab", "loaner-files"],
-    ["loanerReturnsTab", "loaner-returns"],
-    ["loanerWashTab", "loaner-wash"],
   ];
+
+  const hasAnyLoaner =
+    isAdmin ||
+    hasAssignedModule("loaner-fleet") ||
+    hasAssignedModule("loaner-returns") ||
+    hasAssignedModule("loaner-wash") ||
+    hasAssignedModule("loaner-files");
 
   tabs.forEach(([id, moduleKey]) => {
     const tab = document.getElementById(id);
 
     if (!tab) return;
 
-    tab.style.display =
-      isAdmin || hasAssignedModule(moduleKey) ? "" : "none";
+    const show =
+      moduleKey === "loaner"
+        ? hasAnyLoaner
+        : isAdmin || hasAssignedModule(moduleKey);
+
+    tab.style.display = show ? "" : "none";
   });
 }
 

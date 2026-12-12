@@ -173,3 +173,47 @@ export async function closeLoanerTrip(close) {
     createdAt: serverTimestamp(),
   });
 }
+
+export async function saveLoanerCheckout(checkout) {
+  const vin = String(checkout.vin || "").trim();
+
+  if (!vin || !checkout.dealerId) {
+    throw new Error("Check-out needs a VIN and dealer.");
+  }
+
+  const trips = await dealerTrips(checkout.dealerId);
+  const openTrips = trips.filter((row) => row.vin === vin && row.status === "open");
+
+  openTrips.sort((a, b) => Number(b.outAtMs || 0) - Number(a.outAtMs || 0));
+
+  const fields = {
+    checkoutAtMs: Date.now(),
+    checkoutAtText: new Date().toLocaleString(),
+    checkoutMileage: checkout.checkoutMileage || "",
+    checkoutFuelLevel: checkout.checkoutFuelLevel || "",
+    checkoutDamageYesNo: checkout.checkoutDamageYesNo || "",
+    checkoutDamageNotes: checkout.checkoutDamageNotes || "",
+    checkoutPhotoUrls: Array.isArray(checkout.checkoutPhotoUrls) ? checkout.checkoutPhotoUrls : [],
+    checkoutByName: checkout.checkoutByName || "",
+    updatedAt: serverTimestamp(),
+  };
+
+  if (openTrips.length) {
+    await setDoc(openTrips[0].ref, fields, { merge: true });
+    return;
+  }
+
+  await setDoc(doc(db, "loanerTrips", `${vin}-checkout-${fields.checkoutAtMs}`), {
+    dealerId: checkout.dealerId,
+    vin,
+    unitNumber: checkout.unitNumber || "",
+    year: checkout.year || "",
+    make: checkout.make || "",
+    model: checkout.model || "",
+    plate: checkout.plate || "",
+    assignedRo: checkout.assignedRo || "",
+    status: "checkout",
+    ...fields,
+    createdAt: serverTimestamp(),
+  });
+}

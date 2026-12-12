@@ -42,6 +42,7 @@ function tripDetail(trip) {
     <div class="loaner-trip-detail">
       <div>Customer ${escapeHtml(trip.customerName || "")}</div>
       <div>Out ${escapeHtml(trip.outAtText || "")} · ${escapeHtml(trip.outMileage || "")} mi</div>
+      ${trip.checkoutAtText ? `<div>Check-out ${escapeHtml(trip.checkoutAtText)} · ${escapeHtml(trip.checkoutMileage || "")} mi · ${escapeHtml(trip.checkoutFuelLevel || "")} · Damage ${escapeHtml(trip.checkoutDamageYesNo || "")} ${escapeHtml(trip.checkoutDamageNotes || "")} · by ${escapeHtml(trip.checkoutByName || "")}</div>` : ""}
       <div>Back ${escapeHtml(back)} · ${escapeHtml(trip.returnMileage || "")} mi</div>
       <div>Range ${escapeHtml(trip.fuelLevel || "")} · Damage ${escapeHtml(trip.damageNotes || "")}</div>
       <div>Received by ${escapeHtml(trip.receivedByName || "")} · Went to ${escapeHtml(trip.destination || "")}</div>
