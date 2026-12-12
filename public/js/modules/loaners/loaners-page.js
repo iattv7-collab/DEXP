@@ -418,7 +418,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         model: $("model").value.trim(),
 
         status: "Available",
-        location: "Front Line",
+        location: "Loaner Lot",
         assignedRo: "",
 
         lastReturnedAt: "",
@@ -490,6 +490,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     { key: "model", label: "Model" },
     { key: "plate", label: "Plate" },
     { key: "ro", label: "RO" },
+    { key: "advisor", label: "Advisor" },
     { key: "mileage", label: "Mileage" },
     { key: "fuel", label: "Fuel" },
     { key: "location", label: "Location" },
@@ -641,8 +642,25 @@ document.addEventListener("DOMContentLoaded", async () => {
       );
     });
   }
+  let advisorSort = "";
+
+  document.getElementById("sortAdvisor")?.addEventListener("click", () => {
+    advisorSort = advisorSort === "asc" ? "desc" : "asc";
+    renderFleetTable();
+  });
+
   function renderFleetTable() {
     const filtered = getFilteredRows();
+
+    if (advisorSort) {
+      filtered.sort((a, b) => {
+        const an = String(a.advisorName || "").toLowerCase();
+        const bn = String(b.advisorName || "").toLowerCase();
+        return advisorSort === "asc"
+          ? an.localeCompare(bn)
+          : bn.localeCompare(an);
+      });
+    }
 
     let html = "";
 
@@ -681,34 +699,7 @@ document.addEventListener("DOMContentLoaded", async () => {
           >
         </td>
 
-        <td class="col-status">
-          <select
-            class="cell-edit"
-            id="status-${safeId}"
-          >
-            ${statusOptions(x.status || "")}
-          </select>
-        </td>
-
-        <td class="col-location">
-          <input
-            class="cell-edit"
-            id="location-${safeId}"
-            value="${escapeAttr(x.location || "")}"
-            placeholder="Location"
-          >
-        </td>
-
-        <td class="col-returned">
-          ${escapeHtml(
-        String(x.status || "").toLowerCase() === "out"
-          ? x.outAt || ""
-          : x.lastReturnedAt || "",
-      )}
-        </td>
-        <td class="col-received">
-          ${showReturnDetails ? escapeHtml(x.lastReceivedByName || "") : ""}
-        </td>
+        <td class="col-advisor">${escapeHtml(x.advisorName || "")}</td>
 
         <td class="col-mileage">
           ${rowStatus === "OUT"
@@ -729,6 +720,15 @@ document.addEventListener("DOMContentLoaded", async () => {
           ${showReturnDetails ? escapeHtml(x.lastFuelLevel || "") : ""}
         </td>
 
+        <td class="col-location">
+          <input
+            class="cell-edit"
+            id="location-${safeId}"
+            value="${escapeAttr(x.location || "")}"
+            placeholder="Location"
+          >
+        </td>
+
         <td class="col-damage">
           ${showReturnDetails ? escapeHtml(x.lastDamageNotes || "") : ""}
         </td>
@@ -740,6 +740,26 @@ document.addEventListener("DOMContentLoaded", async () => {
             value="${escapeAttr(x.notes || "")}"
             placeholder="Notes"
           >
+        </td>
+
+        <td class="col-returned">
+          ${escapeHtml(
+        String(x.status || "").toLowerCase() === "out"
+          ? x.outAt || ""
+          : x.lastReturnedAt || "",
+      )}
+        </td>
+        <td class="col-received">
+          ${showReturnDetails ? escapeHtml(x.lastReceivedByName || "") : ""}
+        </td>
+
+        <td class="col-status">
+          <select
+            class="cell-edit"
+            id="status-${safeId}"
+          >
+            ${statusOptions(x.status || "")}
+          </select>
         </td>
 
         <td class="col-actions center">
@@ -771,6 +791,14 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     bindRowActions();
     applyFleetColumns();
+
+    document.querySelectorAll("#fleetTableBody tr").forEach((row) => {
+      row.addEventListener("click", () => {
+        document.querySelectorAll("#fleetTableBody tr.row-selected")
+          .forEach((other) => other.classList.remove("row-selected"));
+        row.classList.add("row-selected");
+      });
+    });
   }
 
   function bindRowActions() {
@@ -963,6 +991,8 @@ document.addEventListener("DOMContentLoaded", async () => {
       return;
     }
 
+    let roData = {};
+
     if (assignedRo) {
       const roDoc = await findRoByNumber(assignedRo);
 
@@ -975,7 +1005,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       }
 
       const roRef = roDoc.ref;
-      const roData = roDoc.data();
+      roData = roDoc.data();
 
       if (
         roData?.hasLoaner &&
@@ -1080,6 +1110,13 @@ document.addEventListener("DOMContentLoaded", async () => {
       fleetUpdate.outAt = loanerOutAt;
       fleetUpdate.outMileage = String(Number(outMilesRaw));
       fleetUpdate.lastMileage = String(Number(outMilesRaw));
+      fleetUpdate.advisorName =
+        roData.advisorName ||
+        roData.advisorDisplayName ||
+        roData.advisorEmail ||
+        "";
+    } else {
+      fleetUpdate.advisorName = "";
     }
 
     await setDoc(doc(db, "loanerFleet", cleanVin), fleetUpdate, {

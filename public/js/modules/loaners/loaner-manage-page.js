@@ -383,7 +383,7 @@ function wireAddForm() {
         make: $("make")?.value.trim() || "",
         model: $("model")?.value.trim() || "",
         status: "Available",
-        location: "Front Line",
+        location: "Loaner Lot",
         assignedRo: "",
         retireOnReturn: false,
         lastMileage: String(mileage),

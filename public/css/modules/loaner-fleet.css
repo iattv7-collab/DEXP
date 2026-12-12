@@ -249,6 +249,10 @@
   width: 145px;
 }
 
+.col-advisor {
+  width: 140px;
+}
+
 .loaner-row-available {
   background: #eefbea;
 }
@@ -345,6 +349,7 @@
 .loaner-fleet-table.hide-col-model .col-model,
 .loaner-fleet-table.hide-col-plate .col-plate,
 .loaner-fleet-table.hide-col-ro .col-ro,
+.loaner-fleet-table.hide-col-advisor .col-advisor,
 .loaner-fleet-table.hide-col-status .col-status,
 .loaner-fleet-table.hide-col-location .col-location,
 .loaner-fleet-table.hide-col-returned .col-returned,
@@ -379,4 +384,18 @@
 @keyframes update-pulse {
   0%, 100% { box-shadow: 0 0 0 2px rgba(30, 64, 175, 0.35); }
   50% { box-shadow: 0 0 0 5px rgba(30, 64, 175, 0.15); }
+}
+
+.loaner-fleet-table tr.row-selected td {
+  background: #dbeafe !important;
+  box-shadow: inset 0 0 0 1px #1e40af;
+}
+
+.loaner-fleet-table tr.row-selected .cell-edit,
+.loaner-fleet-table tr.row-selected select {
+  background: #dbeafe !important;
+}
+
+.loaner-fleet-table tbody tr {
+  cursor: pointer;
 }

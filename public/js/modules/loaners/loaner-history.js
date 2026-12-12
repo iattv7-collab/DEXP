@@ -38,14 +38,28 @@ function escapeHtml(value) {
 function tripDetail(trip) {
   const back = trip.returnedAtText || "Still out";
 
+  const checkout = trip.checkoutAtText
+    ? `
+      <div><b>Check-out inspection:</b> ${escapeHtml(trip.checkoutAtText)}</div>
+      <div><b>Check-out miles:</b> ${escapeHtml(trip.checkoutMileage || "")}</div>
+      <div><b>Check-out range:</b> ${escapeHtml(trip.checkoutFuelLevel || "")}</div>
+      <div><b>Check-out damage:</b> ${escapeHtml(trip.checkoutDamageYesNo || "")} ${escapeHtml(trip.checkoutDamageNotes || "")}</div>
+      <div><b>Check-out by:</b> ${escapeHtml(trip.checkoutByName || "")}</div>
+    `
+    : `<div><b>Check-out inspection:</b> No check-out inspection</div>`;
+
   return `
     <div class="loaner-trip-detail">
-      <div>Customer ${escapeHtml(trip.customerName || "")}</div>
-      <div>Out ${escapeHtml(trip.outAtText || "")} · ${escapeHtml(trip.outMileage || "")} mi</div>
-      ${trip.checkoutAtText ? `<div>Check-out ${escapeHtml(trip.checkoutAtText)} · ${escapeHtml(trip.checkoutMileage || "")} mi · ${escapeHtml(trip.checkoutFuelLevel || "")} · Damage ${escapeHtml(trip.checkoutDamageYesNo || "")} ${escapeHtml(trip.checkoutDamageNotes || "")} · by ${escapeHtml(trip.checkoutByName || "")}</div>` : ""}
-      <div>Back ${escapeHtml(back)} · ${escapeHtml(trip.returnMileage || "")} mi</div>
-      <div>Range ${escapeHtml(trip.fuelLevel || "")} · Damage ${escapeHtml(trip.damageNotes || "")}</div>
-      <div>Received by ${escapeHtml(trip.receivedByName || "")} · Went to ${escapeHtml(trip.destination || "")}</div>
+      <div><b>Customer:</b> ${escapeHtml(trip.customerName || "")}</div>
+      <div><b>Loaner out:</b> ${escapeHtml(trip.outAtText || "")}</div>
+      <div><b>Out miles:</b> ${escapeHtml(trip.outMileage || "")}</div>
+      ${checkout}
+      <div><b>Loaner returned:</b> ${escapeHtml(back)}</div>
+      <div><b>Return miles:</b> ${escapeHtml(trip.returnMileage || "")}</div>
+      <div><b>Range:</b> ${escapeHtml(trip.fuelLevel || "")}</div>
+      <div><b>Damage:</b> ${escapeHtml(trip.damageNotes || "")}</div>
+      <div><b>Received by:</b> ${escapeHtml(trip.receivedByName || "")}</div>
+      <div><b>Went to:</b> ${escapeHtml(trip.destination || "")}</div>
       ${Array.isArray(trip.photoUrls) && trip.photoUrls.length ? `<button type="button" class="loaner-pictures" data-photos="${escapeHtml(trip.photoUrls.join("|"))}">Pictures</button>` : ""}
     </div>
   `;
