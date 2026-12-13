@@ -59,6 +59,7 @@ let dealerRequests = [];
 let dealerNotifications = [];
 let dealerROs = [];
 let expandedRequestId = "";
+let expandedHistoryKey = "";
 
 window.addEventListener("dexp-session-ready", () => {
   initializeDispatchPage();
@@ -145,12 +146,21 @@ async function initializeDispatchPage() {
   });
 
   historyTableBody.addEventListener("click", (event) => {
-    const row = event.target.closest("tr[data-id]");
-    if (!row) return;
     if (event.target.closest("button")) return;
 
-    const id = row.dataset.id;
-    expandedRequestId = expandedRequestId === id ? "" : id;
+    const requestRow = event.target.closest("tr[data-id]");
+    if (requestRow) {
+      const id = requestRow.dataset.id;
+      expandedRequestId = expandedRequestId === id ? "" : id;
+      renderHistory();
+      return;
+    }
+
+    const groupRow = event.target.closest("tr[data-history-key]");
+    if (!groupRow) return;
+    const key = groupRow.dataset.historyKey;
+    expandedHistoryKey = expandedHistoryKey === key ? "" : key;
+    expandedRequestId = "";
     renderHistory();
   });
 
@@ -299,6 +309,55 @@ function renderLive() {
   liveTableBody.innerHTML = rows.map(renderLiveRow).join("");
 }
 
+function lastActivity(request) {
+  const steps = [];
+
+  if (request.createdAtMs) {
+    steps.push({
+      at: request.createdAtMs,
+      text: `Created by ${request.requestedByName || "someone"}`,
+    });
+  }
+
+  if (Array.isArray(request.history)) {
+    request.history.forEach((step) => {
+      const action = String(step.action || "").trim();
+      const by = String(step.by || "").trim();
+      if (!action) return;
+      steps.push({
+        at: step.at || 0,
+        text: by ? `${action} by ${by}` : action,
+      });
+    });
+  }
+
+  if (!steps.length) return "";
+  steps.sort((a, b) => (b.at || 0) - (a.at || 0));
+  const latest = steps[0];
+  const time = latest.at
+    ? new Date(latest.at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })
+    : "";
+  return time ? `${latest.text} · ${time}` : latest.text;
+}
+
+function takenAt(request) {
+  const opened = Array.isArray(request.history)
+    ? request.history.filter((step) => String(step.action || "").toLowerCase() === "opened")
+    : [];
+  if (opened.length) {
+    return Math.max(...opened.map((step) => Number(step.at || 0)));
+  }
+  return request.startedAtMs || request.openedAtMs || 0;
+}
+
+function formatClock(ms) {
+  if (!ms) return "";
+  return new Date(Number(ms)).toLocaleTimeString([], {
+    hour: "numeric",
+    minute: "2-digit",
+  });
+}
+
 function renderLiveRow(request) {
   const owner = getOwner(request);
   const overdue = isOverdue(request);
@@ -313,11 +372,11 @@ function renderLiveRow(request) {
 
   return `
     <tr class="${rowClass}" data-id="${escapeHtml(request.id)}">
-      <td>${escapeHtml(request.tagNumber || "")}<br><small>${escapeHtml(request.roNumber || "")}</small></td>
+      <td>${escapeHtml(request.tagNumber || "")}${request.roNumber ? ` · ${escapeHtml(request.roNumber)}` : ""}</td>
       <td>${escapeHtml(request.title || request.requestType || "")}</td>
-      <td>${escapeHtml(request.requestedByName || "")}</td>
-      <td>${escapeHtml(owner || "Unclaimed")}</td>
-      <td>${escapeHtml(formatAge(request.createdAtMs))}</td>
+      <td>${escapeHtml(request.requestedByName || "")}${request.createdAtMs ? ` · ${escapeHtml(formatClock(request.createdAtMs))}` : ""}</td>
+      <td>${escapeHtml(owner || "Unclaimed")}${takenAt(request) ? ` · ${escapeHtml(formatClock(takenAt(request)))}` : ""}</td>
+      <td></td>
       <td>${escapeHtml(overdue ? "Overdue" : owner ? "In Progress" : "Waiting")}</td>
       <td>
         <button type="button" class="small-button js-force-finish" data-id="${escapeHtml(request.id)}">Force Finish</button>
@@ -412,7 +471,24 @@ function renderHistory() {
     return;
   }
 
-  historyTableBody.innerHTML = rows.map(renderHistoryRow).join("");
+  const groups = new Map();
+  rows.forEach((request) => {
+    const key = String(request.tagNumber || request.roNumber || request.id).trim();
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(request);
+  });
+
+  const ordered = [...groups.entries()].sort((a, b) => {
+    const aTime = Math.max(...a[1].map(historyTime));
+    const bTime = Math.max(...b[1].map(historyTime));
+    return bTime - aTime;
+  });
+
+  historyTableBody.innerHTML = ordered.map(([key, list]) => renderHistoryGroup(key, list)).join("");
+}
+
+function historyTime(request) {
+  return Number(request.completedAtMs || request.cancelledAtMs || request.createdAtMs || 0);
 }
 
 function startOfToday() {
@@ -433,14 +509,44 @@ function formatDateOnly(ms) {
   return d.getMonth() + 1 + "/" + d.getDate() + "/" + d.getFullYear();
 }
 
-function renderHistoryRow(request) {
-  const expanded = expandedRequestId === request.id;
-  const historyHtml = expanded ? renderRequestHistory(request) : "";
+function renderHistoryGroup(key, list) {
+  const newest = [...list].sort((a, b) => historyTime(b) - historyTime(a))[0];
+  const expanded = expandedHistoryKey === key;
+  const ro = newest.roNumber || list.find((r) => r.roNumber)?.roNumber || "";
+
+  const rows = expanded
+    ? [...list]
+        .sort((a, b) => historyTime(b) - historyTime(a))
+        .map((request, index) => renderHistoryRequestRow(request, index > 0))
+        .join("")
+    : "";
 
   return `
-    <tr data-id="${escapeHtml(request.id)}">
-      <td>${escapeHtml(request.tagNumber || "")}<br><small>${escapeHtml(request.roNumber || "")}</small></td>
-      <td>${escapeHtml(request.title || request.requestType || "")}</td>
+    <tr data-history-key="${escapeHtml(key)}" style="cursor:pointer;">
+      <td>${escapeHtml(key)}<br><small>${escapeHtml(ro)}</small></td>
+      <td>${list.length} request${list.length === 1 ? "" : "s"}</td>
+      <td></td>
+      <td></td>
+      <td>${escapeHtml(formatDateTime(historyTime(newest)))}</td>
+      <td></td>
+      <td></td>
+    </tr>
+    ${rows}
+  `;
+}
+
+function renderHistoryRequestRow(request, withBreak) {
+  const open = expandedRequestId === request.id;
+  const steps = open ? buildHistorySteps(request) : [];
+  const border = withBreak ? "border-top:2px solid #1e40af;" : "";
+
+  return `
+    <tr data-id="${escapeHtml(request.id)}" style="cursor:pointer; background:#f8fafc; ${border}">
+      <td></td>
+      <td>
+        ${escapeHtml(request.title || request.requestType || "")}
+        <div style="color:#475569; font-size:13px; margin-top:2px;">${escapeHtml(lastActivity(request))}</div>
+      </td>
       <td>${escapeHtml(request.requestedByName || "")}</td>
       <td>${escapeHtml(request.completedByName || request.cancelledByName || "")}</td>
       <td>${escapeHtml(formatDateTime(request.completedAtMs || request.cancelledAtMs))}</td>
@@ -449,8 +555,65 @@ function renderHistoryRow(request) {
         <button type="button" class="small-button secondary js-unfinish" data-id="${escapeHtml(request.id)}">Send to Valets</button>
       </td>
     </tr>
-    ${historyHtml}
+    ${open
+      ? `<tr><td colspan="7" style="background:#f8fafc; padding:8px 16px 14px 32px;">${steps.map((step) => `<div class="step">${step}</div>`).join("")}</td></tr>`
+      : ""}
   `;
+}
+
+function buildHistorySteps(request) {
+  const steps = [];
+
+  if (request.createdAtMs) {
+    steps.push({
+      at: request.createdAtMs,
+      text:
+        "Created by " +
+        escapeHtml(request.requestedByName || "someone") +
+        " at " +
+        escapeHtml(formatDateTime(request.createdAtMs)),
+    });
+  }
+
+  if (request.cancelledAtMs || request.cancelledByName) {
+    steps.push({
+      at: request.cancelledAtMs || 0,
+      text:
+        "Cancelled by " +
+        escapeHtml(request.cancelledByName || "") +
+        " at " +
+        escapeHtml(formatDateTime(request.cancelledAtMs)),
+    });
+  }
+
+  if (request.reopenedAtMs || request.reopenedByName) {
+    steps.push({
+      at: request.reopenedAtMs || 0,
+      text:
+        "Sent to valets by " +
+        escapeHtml(request.reopenedByName || "Dispatch") +
+        " at " +
+        escapeHtml(formatDateTime(request.reopenedAtMs)),
+    });
+  }
+
+  if (Array.isArray(request.history)) {
+    request.history.forEach((step) => {
+      steps.push({
+        at: step.at || 0,
+        text:
+          escapeHtml(step.action || "") +
+          " — " +
+          escapeHtml(step.by || "") +
+          " — " +
+          escapeHtml(formatDateTime(step.at)),
+      });
+    });
+  }
+
+  steps.sort((a, b) => (a.at || 0) - (b.at || 0));
+  if (!steps.length) steps.push({ at: 0, text: "No history yet." });
+  return steps.map((step) => step.text);
 }
 
 function isOpenLive(request = {}) {

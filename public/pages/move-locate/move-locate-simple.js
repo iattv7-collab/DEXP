@@ -276,7 +276,6 @@ async function findVehicle() {
 function claimOpenRequest() {
   if (activeNotificationId) {
     openNotificationRequest(activeNotificationId).catch(() => { });
-    markNotificationInProgress(activeNotificationId).catch(() => { });
   }
   if (activeRequestId) {
     markRequestInProgress(activeRequestId).catch(() => { });

@@ -555,7 +555,7 @@ function getVisibleNotifications(requests = [], session) {
       return false;
     }
 
-    if (item.openedBy) {
+    if (item.openedBy && item.openedBy !== session.uid) {
       return false;
     }
 
@@ -888,8 +888,9 @@ function renderNotificationCard(item) {
 
   const openedByName = item.openedByName || "another user";
 
+  const openedByMe = isOpened && item.openedBy === getSession()?.uid;
   const showOpen =
-    !isOpened &&
+    (!isOpened || openedByMe) &&
     hasRoute &&
     !isAppointmentArrivedNotification(item) &&
     (item.module === "requests" ||
@@ -906,14 +907,20 @@ function renderNotificationCard(item) {
   return `
     <div class="dexp-notification-card ${isOpened ? "dexp-notification-card-opened" : ""}">
       <div class="dexp-notification-title">
-        ${escapeHtml(item.title)}
+        ${escapeHtml(openedByMe ? `Unfinished · ${item.title}` : item.title)}
       </div>
 
       <div class="dexp-notification-message">
         ${escapeHtml(item.message)}
       </div>
 
-      ${isOpened
+      ${openedByMe
+      ? `
+            <div class="dexp-notification-opened-label">
+              Unfinished. Finish or Cancel on Move & Locate.
+            </div>
+          `
+      : isOpened
       ? `
             <div class="dexp-notification-opened-label">
               Opened by ${escapeHtml(openedByName)}
