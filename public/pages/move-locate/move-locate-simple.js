@@ -37,6 +37,7 @@ import {
   completeRequest,
   releaseRequestInProgress,
   markRequestInProgress,
+  watchActiveRequests,
 } from "/js/services/firestore/requests-service.js";
 import {
   doc,
@@ -96,6 +97,7 @@ function init() {
   loadROs();
   wireEvents();
   loadRouteParams();
+  startMyOpenMove();
 }
 
 function wireEvents() {
@@ -528,6 +530,49 @@ function resetForm() {
   areaSelect.value = "";
   lotSelect.innerHTML = '<option value="">Select lot...</option>';
   updateFinishState();
+}
+
+function startMyOpenMove() {
+  const el = document.getElementById("myOpenMove");
+  if (!el) return;
+  const session = getSession();
+
+  watchActiveRequests((rows) => {
+    const mine = rows.filter(
+      (row) => row.status === "in_progress" && row.startedBy === session?.uid,
+    );
+
+    if (!mine.length) {
+      el.classList.add("hidden");
+      el.innerHTML = "";
+      return;
+    }
+
+    el.classList.remove("hidden");
+    el.innerHTML = mine
+      .map(
+        (row) => `
+          <button type="button"
+            data-tag="${escapeHtml(row.tagNumber || "")}"
+            data-request="${escapeHtml(row.id || "")}"
+            data-note="${escapeHtml(row.notificationRequestId || "")}"
+            style="display:block;width:100%;text-align:left;margin:0 0 8px;padding:10px 12px;background:#fef3c7;border:1px solid #f59e0b;border-radius:8px;font-weight:700;">
+            T${escapeHtml(row.tagNumber || "")} ${escapeHtml(row.title || "Open move")}
+          </button>
+        `,
+      )
+      .join("");
+
+    el.querySelectorAll("button").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        activeRequestId = btn.dataset.request || "";
+        activeNotificationId = btn.dataset.note || "";
+        searchInput.value = btn.dataset.tag || "";
+        searchButton.disabled = !searchInput.value;
+        findVehicle();
+      });
+    });
+  });
 }
 
 function loadRouteParams() {
