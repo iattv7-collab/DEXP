@@ -61,6 +61,7 @@ const tagEl = document.getElementById("simpleTag");
 const roEl = document.getElementById("simpleRO");
 const locationEl = document.getElementById("simpleLocation");
 const toLineEl = document.getElementById("simpleToLine");
+const waiterLineEl = document.getElementById("simpleWaiterLine");
 const blockedByEl = document.getElementById("simpleBlockedBy");
 const detailsToggle = document.getElementById("simpleDetailsToggle");
 const detailsEl = document.getElementById("simpleDetails");
@@ -258,6 +259,7 @@ async function findVehicle() {
   if (!ro) {
     showMessage("No active RO found.");
     showAddTag(tag);
+    releaseOpenClaim();
     return;
   }
 
@@ -266,6 +268,34 @@ async function findVehicle() {
   renderResult(ro);
   resultEl.classList.remove("hidden");
   updateFinishState();
+  claimOpenRequest();
+}
+
+function claimOpenRequest() {
+  if (activeNotificationId) {
+    openNotificationRequest(activeNotificationId).catch(() => { });
+    markNotificationInProgress(activeNotificationId).catch(() => { });
+  }
+  if (activeRequestId) {
+    markRequestInProgress(activeRequestId).catch(() => { });
+    const session = getSession();
+    updateDoc(doc(db, "requests", activeRequestId), {
+      history: arrayUnion({
+        action: "Opened",
+        by: session?.displayName || session?.email || "",
+        at: Date.now(),
+      }),
+    }).catch(() => { });
+  }
+}
+
+function releaseOpenClaim() {
+  if (activeRequestId) {
+    releaseRequestInProgress(activeRequestId).catch(() => { });
+  }
+  if (activeNotificationId) {
+    releaseNotificationRequest(activeNotificationId).catch(() => { });
+  }
 }
 
 function renderResult(ro) {
@@ -279,6 +309,16 @@ function renderResult(ro) {
     toLineEl.classList.remove("hidden");
   } else {
     toLineEl.classList.add("hidden");
+  }
+
+  const isWaiter = ro.customerWaiting === true || ro.isWaiter === true || ro.advisorWaiter === true;
+  if (waiterLineEl) {
+    if (isWaiter) {
+      waiterLineEl.textContent = "Waiter";
+      waiterLineEl.classList.remove("hidden");
+    } else {
+      waiterLineEl.classList.add("hidden");
+    }
   }
 
   const chain = buildBlockedByChain(ro, lastROs);
@@ -499,21 +539,8 @@ function loadRouteParams() {
     searchInput.value = tag;
     searchButton.disabled = false;
     setTimeout(findVehicle, 300);
-  }
-  if (activeNotificationId) {
-    openNotificationRequest(activeNotificationId).catch(() => { });
-    markNotificationInProgress(activeNotificationId).catch(() => { });
-  }
-  if (activeRequestId) {
-    markRequestInProgress(activeRequestId).catch(() => { });
-    const session = getSession();
-    updateDoc(doc(db, "requests", activeRequestId), {
-      history: arrayUnion({
-        action: "Opened",
-        by: session?.displayName || session?.email || "",
-        at: Date.now(),
-      }),
-    }).catch(() => { });
+  } else {
+    releaseOpenClaim();
   }
 }
 

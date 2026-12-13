@@ -2,197 +2,209 @@
 
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Location Settings</title>
 
-    <link rel="stylesheet" href="/css/core/base.css" />
-  </head>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Location Settings</title>
 
-  <body>
-    <main class="page-shell full-page">
-      <div class="page-title-row" style="align-items:flex-start;">
-        <div>
-          <h2>Location Settings</h2>
-          <p class="tool-help">
-            Manage parking locations and lots used by Move & Locate.
-          </p>
-          <p id="locationSettingsMessage" class="tool-message"></p>
-        </div>
+  <link rel="stylesheet" href="/css/core/base.css" />
+</head>
 
-        <section class="tool-card" style="min-width:320px; margin:0;">
-          <h3>Add Location</h3>
-
-          <div class="tool-row">
-            <input
-              id="areaNameInput"
-              type="text"
-              placeholder="Example: PWB, Annex"
-            />
-
-            <button id="addAreaButton" type="button">Add Location</button>
-          </div>
-        </section>
+<body>
+  <main class="page-shell full-page">
+    <div class="page-title-row" style="align-items:flex-start;">
+      <div>
+        <h2>Location Settings</h2>
+        <p class="tool-help">
+          Manage parking locations and lots used by Move & Locate.
+        </p>
+        <p id="locationSettingsMessage" class="tool-message"></p>
       </div>
 
-      <section class="tool-card">
-        <h3>Customer pickup destination</h3>
-        <p class="tool-help">
-          Set once. Valet pickup notifications use this lot.
-        </p>
-        <div class="tool-row">
-          <label>
-            Destination
-            <select id="pickupDestinationSelect">
-              <option value="">Select lot...</option>
-            </select>
-          </label>
-          <button id="savePickupDestinationButton" type="button">Save</button>
-        </div>
-      </section>
-
-      <section class="tool-card">
-        <h3>Tech Simple destinations</h3>
-        <p class="tool-help">
-          Lots used by the Tech Simple page (Park, Wash, Park Roof).
-        </p>
-        <div class="tool-row">
-          <label>
-            Park lot
-            <select id="techParkSelect">
-              <option value="">Select lot...</option>
-            </select>
-          </label>
-          <label>
-            Wash lot
-            <select id="techWashSelect">
-              <option value="">Select lot...</option>
-            </select>
-          </label>
-          <label>
-            Park Roof lot
-            <select id="techRoofSelect">
-              <option value="">Select lot...</option>
-            </select>
-          </label>
-          <button id="saveTechQuickButton" type="button">Save</button>
-        </div>
-      </section>
-
-      <section class="tool-card">
-        <h3>Add Parking Lot</h3>
-
-        <p class="tool-help">
-          Select a location, then add the lot name and capacity.
-        </p>
+      <section class="tool-card" style="min-width:320px; margin:0;">
+        <h3>Add Location</h3>
 
         <div class="tool-row">
-          <label>
-            Location
-            <select id="locationAreaSelect">
-              <option value="">Select location...</option>
-            </select>
-          </label>
+          <input id="areaNameInput" type="text" placeholder="Example: PWB, Annex" />
 
-          <label>
-            Lot Name
-            <input
-              id="locationNameInput"
-              type="text"
-              placeholder="Example: Drive, Shop, Lot 1"
-            />
-          </label>
-
-          <label>
-            Capacity
-            <input
-              id="locationCapacityInput"
-              type="number"
-              min="0"
-              placeholder="Example: 12"
-            />
-          </label>
-
-          <label style="display:flex; align-items:center; gap:6px;">
-            <input id="locationRemoteInput" type="checkbox" />
-            Remote
-          </label>
-
-          <button id="addLocationButton" type="button">Add Parking Lot</button>
+          <button id="addAreaButton" type="button" disabled>Add Location</button>
         </div>
       </section>
+    </div>
 
-      <section class="tool-card">
-        <h3>Manage Locations</h3>
+    <section class="tool-card">
+      <h3>Customer pickup destination</h3>
+      <p class="tool-help">
+        Set once. Valet pickup notifications use this lot.
+      </p>
+      <div class="tool-row">
+        <label>
+          Destination
+          <select id="pickupDestinationSelect">
+            <option value="">Select lot...</option>
+          </select>
+        </label>
+        <button id="editPickupDestinationButton" type="button">Edit</button>
+        <button id="savePickupDestinationButton" type="button" disabled>Save</button>
+      </div>
+    </section>
 
-        <div class="table-wrap">
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th>Location</th>
-                <th>Actions</th>
-              </tr>
-            </thead>
+    <section class="tool-card">
+      <h3>Tech Simple destinations</h3>
+      <p class="tool-help">Each row is locked. Edit unlocks that row only.</p>
 
-            <tbody id="areasTableBody">
-              <tr>
-                <td colspan="2">Loading...</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </section>
+      <div class="tool-row" data-tech-row="park" style="margin-bottom:8px; padding-bottom:8px; border-bottom:1px solid #d7e3f4;">
+        <label>Park lot
+          <select id="techParkSelect" disabled>
+            <option value="">Select lot...</option>
+          </select>
+        </label>
+        <label>Request
+          <select id="techParkRequestSelect" disabled>
+            <option value="">Select request type...</option>
+          </select>
+        </label>
+        <button type="button" data-edit="park">Edit</button>
+        <button type="button" data-save="park" disabled>Save</button>
+      </div>
 
-      <section class="tool-card">
-        <h3>Active Parking Lots</h3>
+      <div class="tool-row" data-tech-row="wash" style="margin-bottom:8px; padding-bottom:8px; border-bottom:1px solid #d7e3f4;">
+        <label>Wash lot
+          <select id="techWashSelect" disabled>
+            <option value="">Select lot...</option>
+          </select>
+        </label>
+        <label>Request
+          <select id="techWashRequestSelect" disabled>
+            <option value="">Select request type...</option>
+          </select>
+        </label>
+        <button type="button" data-edit="wash">Edit</button>
+        <button type="button" data-save="wash" disabled>Save</button>
+      </div>
 
-        <div class="table-wrap">
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th>Location</th>
-                <th>Lot Name</th>
-                <th>Capacity</th>
-                <th>Remote</th>
-                <th>Actions</th>
-              </tr>
-            </thead>
+      <div class="tool-row" data-tech-row="roof">
+        <label>Park Roof lot
+          <select id="techRoofSelect" disabled>
+            <option value="">Select lot...</option>
+          </select>
+        </label>
+        <label>Request
+          <select id="techRoofRequestSelect" disabled>
+            <option value="">Select request type...</option>
+          </select>
+        </label>
+        <button type="button" data-edit="roof">Edit</button>
+        <button type="button" data-save="roof" disabled>Save</button>
+      </div>
+    </section>
 
-            <tbody id="activeLocationsTableBody">
-              <tr>
-                <td colspan="5">Loading...</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </section>
+    <section class="tool-card">
+      <h3>Add Parking Lot</h3>
 
-      <section class="tool-card">
-        <h3>Inactive Parking Lots</h3>
+      <p class="tool-help">
+        Select a location, then add the lot name and capacity.
+      </p>
 
-        <div class="table-wrap">
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th>Location</th>
-                <th>Lot Name</th>
-                <th>Capacity</th>
-                <th>Actions</th>
-              </tr>
-            </thead>
+      <div class="tool-row">
+        <label>
+          Location
+          <select id="locationAreaSelect">
+            <option value="">Select location...</option>
+          </select>
+        </label>
 
-            <tbody id="inactiveLocationsTableBody">
-              <tr>
-                <td colspan="4">Loading...</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </section>
-    </main>
+        <label>
+          Lot Name
+          <input id="locationNameInput" type="text" placeholder="Example: Drive, Shop, Lot 1" />
+        </label>
 
-    <script type="module" src="/js/core/app.js"></script>
-    <script type="module" src="/pages/location-settings/location-settings.js?v=5"></script>
-  </body>
+        <label>
+          Capacity
+          <input id="locationCapacityInput" type="number" min="0" placeholder="Example: 12" />
+        </label>
+
+        <label style="display:inline-flex; align-items:center; gap:6px; width:auto; flex:0 0 auto;">
+          <input id="locationRemoteInput" type="checkbox" />
+          Remote
+        </label>
+
+        <button id="addLocationButton" type="button" disabled>Add Parking Lot</button>
+      </div>
+    </section>
+
+    <section class="tool-card">
+      <h3>Manage Locations</h3>
+
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Location</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+
+          <tbody id="areasTableBody">
+            <tr>
+              <td colspan="2">Loading...</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="tool-card">
+      <h3>Active Parking Lots</h3>
+
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Location</th>
+              <th>Lot Name</th>
+              <th>Capacity</th>
+              <th>Remote</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+
+          <tbody id="activeLocationsTableBody">
+            <tr>
+              <td colspan="5">Loading...</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="tool-card">
+      <h3>Inactive Parking Lots</h3>
+
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Location</th>
+              <th>Lot Name</th>
+              <th>Capacity</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+
+          <tbody id="inactiveLocationsTableBody">
+            <tr>
+              <td colspan="4">Loading...</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="/js/core/app.js"></script>
+  <script type="module" src="/pages/location-settings/location-settings.js?v=5"></script>
+</body>
+
 </html>

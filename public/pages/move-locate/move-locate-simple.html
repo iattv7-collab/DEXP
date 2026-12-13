@@ -115,6 +115,7 @@
       font-weight: 700;
       margin-left: 6px;
     }
+
     #moveLocateSimplePage .parking-full .parking-availability-count {
       color: #b91c1c;
     }
@@ -131,22 +132,22 @@
       margin: 8px 0;
     }
 
-      @media (max-width: 600px) {
-        #simpleAddTagPanel {
-          padding: 8px 4px;
-        }
-
-        .simple-finish-row,
-        #simpleAddTagPanel>div[style] {
-          flex-wrap: wrap;
-          justify-content: stretch;
-        }
-
-        #simpleAddTagPanel button {
-          flex: 1;
-          min-width: 120px;
-        }
+    @media (max-width: 600px) {
+      #simpleAddTagPanel {
+        padding: 8px 4px;
       }
+
+      .simple-finish-row,
+      #simpleAddTagPanel>div[style] {
+        flex-wrap: wrap;
+        justify-content: stretch;
+      }
+
+      #simpleAddTagPanel button {
+        flex: 1;
+        min-width: 120px;
+      }
+    }
   </style>
 </head>
 
@@ -220,6 +221,7 @@
             <div><strong>Location</strong> <span id="simpleLocation"></span></div>
           </div>
           <div id="simpleToLine" class="simple-to-line hidden"></div>
+          <div id="simpleWaiterLine" class="simple-to-line hidden" style="color:#a16207; font-weight:700;"></div>
           <div id="simpleBlockedBy" class="simple-to-line hidden"></div>
 
           <div class="simple-details-toggle" id="simpleDetailsToggle">Details</div>

@@ -26,6 +26,8 @@ import {
   updateTechQuickSettings,
 } from "/js/services/firestore/tech-quick-settings-service.js";
 
+import { getActiveRequestTypes } from "/js/services/firestore/request-types-service.js";
+
 protectRoute({
   allowedModules: [MODULES.MOVE_LOCATE],
 });
@@ -60,24 +62,48 @@ function initializeLocationSettings() {
     title: "Location Settings",
   });
 
+  addLocationButton.disabled = true;
+  function checkAddLot() {
+    const ready =
+      locationAreaSelect.value &&
+      locationNameInput.value.trim() &&
+      locationCapacityInput.value !== "";
+    addLocationButton.disabled = !ready;
+  }
+  locationAreaSelect.addEventListener("change", checkAddLot);
+  locationNameInput.addEventListener("input", checkAddLot);
+  locationCapacityInput.addEventListener("input", checkAddLot);
   addLocationButton.addEventListener("click", async () => {
     await handleCreateLocation();
+    addLocationButton.disabled = true;
   });
 
+  addAreaButton.disabled = true;
+  areaNameInput.addEventListener("input", () => {
+    addAreaButton.disabled = !areaNameInput.value.trim();
+  });
   addAreaButton.addEventListener("click", async () => {
     await handleCreateArea();
+    addAreaButton.disabled = true;
   });
 
   loadAreas();
   loadLocations();
   loadPickupDestination();
   loadTechQuick();
-  document
-    .getElementById("savePickupDestinationButton")
-    ?.addEventListener("click", savePickupDestination);
-  document
-    .getElementById("saveTechQuickButton")
-    ?.addEventListener("click", saveTechQuick);
+  const pickupSelect = document.getElementById("pickupDestinationSelect");
+  const pickupEdit = document.getElementById("editPickupDestinationButton");
+  const pickupSave = document.getElementById("savePickupDestinationButton");
+  if (pickupSelect) pickupSelect.disabled = true;
+  pickupEdit?.addEventListener("click", () => {
+    if (pickupSelect) pickupSelect.disabled = false;
+  });
+  pickupSelect?.addEventListener("change", () => {
+    if (pickupSave) {
+      pickupSave.disabled = pickupSelect.value === pickupSelect.dataset.saved;
+    }
+  });
+  pickupSave?.addEventListener("click", savePickupDestination);
 }
 
 async function handleCreateArea() {
@@ -666,6 +692,10 @@ async function loadPickupDestination() {
   if (settings.destinationLocationId) {
     select.value = settings.destinationLocationId;
   }
+  select.dataset.saved = select.value;
+  select.disabled = true;
+  const saveBtn = document.getElementById("savePickupDestinationButton");
+  if (saveBtn) saveBtn.disabled = true;
 }
 
 async function savePickupDestination() {
@@ -682,6 +712,10 @@ async function savePickupDestination() {
     destinationArea: option.dataset.area || "",
   });
 
+  select.dataset.saved = select.value;
+  select.disabled = true;
+  const saveBtn = document.getElementById("savePickupDestinationButton");
+  if (saveBtn) saveBtn.disabled = true;
   showMessage("Pickup destination saved.");
 }
 
@@ -695,8 +729,9 @@ async function loadTechQuick() {
     (location) => location.active !== false,
   );
   const settings = await getTechQuickSettings();
+  const types = await getActiveRequestTypes();
 
-  const fill = (select, selectedId) => {
+  const fillLots = (select, selectedId) => {
     select.innerHTML = `<option value="">Select lot...</option>`;
     locations
       .sort((a, b) => String(a.label || "").localeCompare(String(b.label || "")))
@@ -707,23 +742,77 @@ async function loadTechQuick() {
         select.appendChild(option);
       });
     if (selectedId) select.value = selectedId;
+    select.dataset.saved = select.value;
+    select.disabled = true;
   };
 
-  fill(park, settings.parkLocationId);
-  fill(wash, settings.washLocationId);
-  fill(roof, settings.roofLocationId);
-}
+  const fillTypes = (select, selectedKey) => {
+    if (!select) return;
+    select.innerHTML = `<option value="">Select request type...</option>`;
+    types
+      .sort((a, b) => String(a.name || "").localeCompare(String(b.name || "")))
+      .forEach((type) => {
+        const option = document.createElement("option");
+        option.value = type.requestType || "";
+        option.textContent = `${type.name || type.requestType} → ${type.targetGroupName || ""}`;
+        select.appendChild(option);
+      });
+    if (selectedKey) select.value = selectedKey;
+    select.dataset.saved = select.value;
+    select.disabled = true;
+  };
 
-async function saveTechQuick() {
-  const park = document.getElementById("techParkSelect");
-  const wash = document.getElementById("techWashSelect");
-  const roof = document.getElementById("techRoofSelect");
+  fillLots(park, settings.parkLocationId);
+  fillLots(wash, settings.washLocationId);
+  fillLots(roof, settings.roofLocationId);
+  fillTypes(document.getElementById("techParkRequestSelect"), settings.parkRequestType);
+  fillTypes(document.getElementById("techWashRequestSelect"), settings.washRequestType);
+  fillTypes(document.getElementById("techRoofRequestSelect"), settings.roofRequestType);
 
-  await updateTechQuickSettings({
-    parkLocationId: park?.value || "",
-    washLocationId: wash?.value || "",
-    roofLocationId: roof?.value || "",
+  document.querySelectorAll("[data-tech-row]").forEach((row) => {
+    const key = row.dataset.techRow;
+    const selects = row.querySelectorAll("select");
+    const lot = selects[0];
+    const request = selects[1];
+    const edit = row.querySelector("[data-edit]");
+    const save = row.querySelector("[data-save]");
+    if (!lot || !request || !save) return;
+    save.disabled = true;
+
+    edit?.addEventListener("click", () => {
+      lot.disabled = false;
+      request.disabled = false;
+    });
+
+    const check = () => {
+      save.disabled =
+        lot.value === lot.dataset.saved && request.value === request.dataset.saved;
+    };
+    lot.addEventListener("change", check);
+    request.addEventListener("change", check);
+
+    save.addEventListener("click", async () => {
+      const patch = {};
+      if (key === "park") {
+        patch.parkLocationId = lot.value;
+        patch.parkRequestType = request.value;
+      }
+      if (key === "wash") {
+        patch.washLocationId = lot.value;
+        patch.washRequestType = request.value;
+      }
+      if (key === "roof") {
+        patch.roofLocationId = lot.value;
+        patch.roofRequestType = request.value;
+      }
+      await updateTechQuickSettings(patch);
+      lot.dataset.saved = lot.value;
+      request.dataset.saved = request.value;
+      lot.disabled = true;
+      request.disabled = true;
+      save.disabled = true;
+      showMessage("Tech Simple row saved.");
+    });
   });
-
-  showMessage("Tech Simple destinations saved.");
 }
+

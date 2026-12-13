@@ -51,9 +51,9 @@ function updateButtonLabels() {
   $("washSub").textContent = wash ? `to ${wash.label}` : "send to wash";
   $("roofSub").textContent = roof ? `to ${roof.label}` : "set Roof lot in settings";
 
-  const parkType = findType("park");
-  const washType = findType("wash");
-  const roofType = findType("park");
+  const parkType = findRequestType(techQuick.parkRequestType);
+  const washType = findRequestType(techQuick.washRequestType);
+  const roofType = findRequestType(techQuick.roofRequestType);
   const shopType = findShopType();
 
   $("actions").querySelector('[data-action="park"]').disabled = !parkType || !park;
@@ -65,6 +65,22 @@ function updateButtonLabels() {
 function findLocation(id) {
   if (!id) return null;
   return locations.find((l) => l.id === id && l.active !== false) || null;
+}
+
+function findWashType() {
+  const key = String(techQuick.washRequestType || "").trim();
+  if (!key) return null;
+  return requestTypes.find(
+    (item) => String(item.requestType || "").trim() === key,
+  ) || null;
+}
+
+function findRequestType(key) {
+  const clean = String(key || "").trim();
+  if (!clean) return null;
+  return requestTypes.find(
+    (item) => String(item.requestType || "").trim() === clean,
+  ) || null;
 }
 
 function findType(keyword) {
@@ -110,11 +126,16 @@ async function findTag() {
     currentRo = ro;
     const vehicle = [ro.year, ro.make, ro.model].filter(Boolean).join(" ");
     const washLine = washStatusLine(ro);
+    const isWaiter = ro.customerWaiting === true || ro.isWaiter === true || ro.advisorWaiter === true;
+    const waiterLine = isWaiter
+      ? `<div style="color:#a16207; font-weight:700; margin-top:4px;">Waiter</div>`
+      : "";
     $("carCard").innerHTML = `
       <div><b>Tag ${escapeHtml(ro.tagNumber || tag)}</b></div>
       <div>RO: ${escapeHtml(ro.roNumber || "")}</div>
       <div>${escapeHtml(vehicle || "Vehicle")}</div>
       <div>Location: ${escapeHtml(ro.currentLocation || "Not set")}</div>
+      ${waiterLine}
       ${washLine}
     `;
     $("carCard").hidden = false;
@@ -172,8 +193,10 @@ async function sendToLot(kind, locationId) {
   const loc = findLocation(locationId);
   if (!loc) throw new Error("Set the lot in Location Settings.");
 
-  const type = findType(kind === "roof" ? "park" : kind);
-  if (!type) throw new Error("No park request type set up.");
+  const type = findRequestType(
+    kind === "roof" ? techQuick.roofRequestType : techQuick.parkRequestType,
+  );
+  if (!type) throw new Error("Set the request type on that row in Location Settings.");
 
   if (isAlreadyAt(loc)) {
     throw new Error(`Already at ${loc.label}.`);
@@ -198,8 +221,8 @@ async function sendToLot(kind, locationId) {
 }
 
 async function sendToWash() {
-  const type = findType("wash");
-  if (!type) throw new Error("No wash request type set up.");
+  const type = findRequestType(techQuick.washRequestType);
+  if (!type) throw new Error("Set the wash request in Location Settings.");
 
   const washStatus = String(currentRo.washStatus || "").toLowerCase();
   const active = ["queued", "pending", "rewash_requested", "washing"];
@@ -208,7 +231,12 @@ async function sendToWash() {
   }
 
   const loc = findLocation(techQuick.washLocationId);
-  const title = loc ? `Wash (${loc.label})` : (type.name || "Send to Wash");
+  const tag = currentRo.tagNumber || "";
+  const title = `T${tag} Take to Wash`;
+  const vehicle = [currentRo.year, currentRo.make, currentRo.model].filter(Boolean).join(" ");
+  const from = currentRo.currentLocation || "Not set";
+  const drop = loc ? loc.label : "";
+  const by = session?.displayName || session?.name || session?.email || "";
 
   await createRequest({
     roId: currentRo.id,
@@ -220,7 +248,13 @@ async function sendToWash() {
     targetGroupId: type.targetGroupId,
     targetGroupName: type.targetGroupName || "",
     title,
-    message: `${title}. Tag ${currentRo.tagNumber || ""} • RO ${currentRo.roNumber || ""}`,
+    message: [
+      `RO ${currentRo.roNumber || currentRo.ro || ""}`,
+      vehicle,
+      `From ${from}`,
+      drop ? `Drop at ${drop}` : "",
+      by ? `Requested by ${by}` : "",
+    ].filter(Boolean).join("\n"),
     route: type.route || "/pages/move-locate/move-locate-simple.html",
     routeParams: { tagNumber: currentRo.tagNumber || "" },
   });
