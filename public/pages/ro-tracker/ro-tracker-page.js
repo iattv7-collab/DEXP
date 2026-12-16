@@ -47,6 +47,8 @@ const columnSettingsButton = document.getElementById("btnColumnSettings");
 let allRows = [];
 let visibleColumnKeys = getDefaultVisibleColumnKeys();
 let visibleColumns = getColumnsByKeys(visibleColumnKeys);
+let sortKey = "";
+let sortDir = "asc";
 let currentTrackerOwnerId = null;
 let stopWatchingROs = null;
 let trackerViewLabel = null;
@@ -364,8 +366,28 @@ function buildColumns() {
   visibleColumns.forEach((column) => {
     const th = document.createElement("th");
 
-    th.textContent = column.label;
     th.dataset.colKey = column.key;
+    th.style.cursor = "pointer";
+    th.title = "Click to sort";
+
+    const label = document.createElement("span");
+    label.textContent = column.label;
+    if (sortKey === column.key) {
+      label.textContent += sortDir === "asc" ? " ▲" : " ▼";
+    }
+    th.appendChild(label);
+
+    th.addEventListener("click", (event) => {
+      if (event.target.closest(".rt-col-resize")) return;
+      if (sortKey === column.key) {
+        sortDir = sortDir === "asc" ? "desc" : "asc";
+      } else {
+        sortKey = column.key;
+        sortDir = "asc";
+      }
+      buildColumns();
+      renderRows(getCurrentRows());
+    });
 
     const columnClass = getROTrackerColumnClass(column.key);
 
@@ -559,25 +581,71 @@ function getCurrentRows() {
 
   let rows = allRows;
 
-  if (!value) {
+  if (value) {
+    rows = rows.filter((ro) => {
+      return [
+        ro.roNumber,
+        ro.tagNumber,
+        ro.customerName,
+        ro.customerPhone,
+        ro.model,
+        ro.concern,
+        ro.currentLocation,
+        ro.status,
+      ]
+        .join(" ")
+        .toLowerCase()
+        .includes(value);
+    });
+  }
+
+  if (!sortKey) {
     return rows;
   }
 
-  return rows.filter((ro) => {
-    return [
-      ro.roNumber,
-      ro.tagNumber,
-      ro.customerName,
-      ro.customerPhone,
-      ro.model,
-      ro.concern,
-      ro.currentLocation,
-      ro.status,
-    ]
-      .join(" ")
-      .toLowerCase()
-      .includes(value);
+  const dir = sortDir === "desc" ? -1 : 1;
+
+  return [...rows].sort((a, b) => {
+    const left = sortValue(a, sortKey);
+    const right = sortValue(b, sortKey);
+
+    if (left < right) return -1 * dir;
+    if (left > right) return 1 * dir;
+    return 0;
   });
+}
+
+function sortValue(ro, key) {
+  if (key === "roNumber") return String(ro.roNumber || "").toUpperCase();
+  if (key === "tagNumber") return String(ro.tagNumber || "").toUpperCase();
+  if (key === "advisorCompanyId")
+    return String(ro.advisorCompanyId || ro.advisorNumber || "").toUpperCase();
+  if (key === "customerName") return String(ro.customerName || "").toUpperCase();
+  if (key === "customerPhone") return String(ro.customerPhone || "").toUpperCase();
+  if (key === "roDate") return dateSortKey(ro.roDate);
+  if (key === "promiseTime") return dateSortKey(ro.promiseDate || ro.promiseTime);
+  if (key === "model") return String(ro.model || "").toUpperCase();
+  if (key === "concern") return String(ro.concern || "").toUpperCase();
+  if (key === "currentLocation")
+    return String(ro.currentLocation || ro.location || "").toUpperCase();
+  if (key === "readyCalled") return ro.readyCalled ? 1 : 0;
+  if (key === "pickedUp") return Number(ro.pickedUpAtMs || 0);
+  if (key === "notes") return String(ro.notes || "").toUpperCase();
+  if (key === "techVideo") return ro.techVideo ? 1 : 0;
+  if (key === "calledTime") return Number(ro.calledAtMs || 0);
+  if (key === "nextUpdateTime") return Number(ro.nextUpdateAtMs || 0);
+  if (key === "isWaiter") return ro.customerWaiting || ro.isWaiter ? 1 : 0;
+  if (key === "loanerVin") return String(ro.loanerVin || "").toUpperCase();
+  if (key === "techDone") return String(ro.techStatus || "").toUpperCase();
+  return "";
+}
+
+function dateSortKey(value) {
+  const text = String(value || "").trim();
+  const match = text.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  if (!match) return 0;
+  const [, mm, dd, yyyy] = match;
+  return Number(yyyy) * 10000 + Number(mm) * 100 + Number(dd);
 }
 
 function getROById(roId) {

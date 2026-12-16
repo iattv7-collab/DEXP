@@ -774,11 +774,33 @@ async function getROForWrite(roId, session, options = {}) {
 
   const ro = snapshot.data();
 
-  if (!canAccessRO(ro, session, options)) {
-    return null;
+  if (canAccessRO(ro, session, options)) {
+    return ro;
   }
 
-  return ro;
+  // Shared tracker: current user is on the RO owner's share list
+  if (session.role === ROLES.ADVISOR && ro.advisorId && session.companyId) {
+    try {
+      const shareSnap = await getDoc(
+        doc(db, "roTrackerShares", ro.advisorId),
+      );
+
+      if (shareSnap.exists()) {
+        const share = shareSnap.data() || {};
+        const sharedIds = Array.isArray(share.sharedWithCompanyIds)
+          ? share.sharedWithCompanyIds
+          : [];
+
+        if (share.active !== false && sharedIds.includes(session.companyId)) {
+          return ro;
+        }
+      }
+    } catch {
+      // ignore and fall through to deny
+    }
+  }
+
+  return null;
 }
 
 function canAccessRO(ro = {}, session = {}, options = {}) {
