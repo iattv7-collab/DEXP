@@ -254,23 +254,39 @@ async function findVehicle() {
   resultEl.classList.add("hidden");
   currentRO = null;
 
+  messageEl.innerHTML = `<span class="dexp-spinner"></span> Loading…`;
+  if (searchButton) searchButton.disabled = true;
+
   const tag = normalizeTag(raw);
   let ro = await findActiveROByTag(tag);
   if (!ro) ro = await findActiveROByNumber(raw);
 
   if (!ro) {
+    clearMessage();
     showMessage("No active RO found.");
     showAddTag(tag);
     releaseOpenClaim();
+    if (searchButton) searchButton.disabled = !searchInput.value.trim();
     return;
   }
 
   hideAddTag();
   currentRO = ro;
+
+  if (!lastROs.length) {
+    try {
+      lastROs = await getDealerROs();
+    } catch {
+      lastROs = [];
+    }
+  }
+
+  clearMessage();
   renderResult(ro);
   resultEl.classList.remove("hidden");
   updateFinishState();
   claimOpenRequest();
+  if (searchButton) searchButton.disabled = !searchInput.value.trim();
 }
 
 function claimOpenRequest() {

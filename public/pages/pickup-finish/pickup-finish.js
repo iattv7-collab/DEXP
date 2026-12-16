@@ -16,7 +16,7 @@ import {
   releaseRequestInProgress,
 } from "/js/services/firestore/requests-service.js";
 import { doc, updateDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
-import { db } from "/js/firebase/firestore.js";
+import { db } from "/js/services/firebase/firestore.js";
 import {
   resolveNotificationRequest,
   releaseNotificationRequest,
@@ -45,7 +45,7 @@ window.addEventListener("dexp-session-ready", () => {
 });
 
 async function loadFinish() {
-  show("Loading...");
+  message.innerHTML = `<span class="dexp-spinner"></span> Loading…`;
   card.hidden = true;
 
   if (!tagNumber) {
