@@ -9,7 +9,18 @@ import { ROS_FIELDS } from "/js/config/ros-fields.js";
 
 import { findActiveROByTag, getRO, updateRO, getDealerROs } from "/js/services/firestore/ros-service.js";
 import { getPickupSettings } from "/js/services/firestore/pickup-settings-service.js";
-import { buildBlockedByChain } from "/pages/move-locate/move-locate-move.js";
+import {
+  getActiveLocations,
+  groupLocationsByArea,
+} from "/js/services/firestore/locations-service.js";
+import {
+  buildBlockedByChain,
+  findROByTag,
+  getROTag,
+  getROArea,
+  getROLot,
+} from "/pages/move-locate/move-locate-move.js";
+import { normalizeTag, formatAreaLabel, formatAreaLot } from "/pages/move-locate/move-locate-helpers.js";
 import {
   completeRequest,
   markRequestInProgress,
@@ -38,6 +49,9 @@ const notificationId = String(params.get("notificationId") || "").trim();
 
 let currentRO = null;
 let destination = null;
+let allROs = [];
+let groupedLocations = {};
+let moveRows = [];
 
 window.addEventListener("dexp-session-ready", () => {
   renderAppHeader({ title: "Pickup Finish" });
@@ -71,14 +85,40 @@ async function loadFinish() {
       return;
     }
 
-    const allROs = await getDealerROs();
-    window.pickupBlockedBy = buildBlockedByChain(currentRO, allROs).join(", ") || "—";
-
+    allROs = await getDealerROs();
+    const locations = await getActiveLocations();
+    groupedLocations = groupLocationsByArea(locations);
+    buildMoveRows();
     renderCard();
   } catch (error) {
     console.error(error);
     show(error?.message || "Could not load pickup.");
   }
+}
+
+function buildMoveRows() {
+  const chain = buildBlockedByChain(currentRO, allROs);
+  const frontFirst = [...chain].reverse();
+  const blockers = frontFirst
+    .map((tag) => findROByTag(tag, allROs))
+    .filter((ro) => ro?.id);
+
+  moveRows = [
+    ...blockers.map((ro) => ({ ro, isTarget: false, done: false })),
+    { ro: currentRO, isTarget: true, done: false },
+  ];
+}
+
+function areaOptions() {
+  return Object.keys(groupedLocations)
+    .map((area) => `<option value="${escapeHtml(area)}">${escapeHtml(formatAreaLabel(area))}</option>`)
+    .join("");
+}
+
+function lotOptions(area) {
+  return (groupedLocations[area] || [])
+    .map((lot) => `<option value="${escapeHtml(lot.label)}">${escapeHtml(lot.label)}</option>`)
+    .join("");
 }
 
 function renderCard() {
@@ -88,18 +128,62 @@ function renderCard() {
   const vehicle = [currentRO.year, currentRO.make, currentRO.model]
     .filter(Boolean)
     .join(" ");
-  const currentArea = currentRO.currentLocationArea || "";
-  const currentLot = currentRO.currentLocation || "";
-  const currentWhere = [currentArea, currentLot].filter(Boolean).join(" / ") || "No location saved";
+  const currentWhere = formatAreaLot(getROArea(currentRO), getROLot(currentRO)) || "No location saved";
+  const blockersLeft = moveRows.some((row) => !row.isTarget && !row.done);
+
+  let rowsHtml = "";
+  moveRows.forEach((row, index) => {
+    const tag = getROTag(row.ro) || "—";
+    const where = formatAreaLot(getROArea(row.ro), getROLot(row.ro)) || "—";
+
+    if (row.done) {
+      rowsHtml += `
+        <div style="border:1px solid #e5e7eb; border-radius:8px; padding:10px; margin-bottom:10px; background:#f8fafc;">
+          <strong>Tag ${escapeHtml(tag)}</strong> — done
+        </div>
+      `;
+      return;
+    }
+
+    if (row.isTarget) {
+      const disabled = blockersLeft ? "disabled" : "";
+      rowsHtml += `
+        <div style="border:1px solid #e5e7eb; border-radius:8px; padding:10px; margin-bottom:10px;">
+          <strong>Tag ${escapeHtml(tag)}</strong> — ${escapeHtml(where)}
+          <p style="margin:6px 0;">Destination: <strong>${escapeHtml(destination.destinationArea || "")} / ${escapeHtml(destination.destinationLabel || "")}</strong></p>
+          <button type="button" data-finish-index="${index}" ${disabled}>Finish</button>
+        </div>
+      `;
+      return;
+    }
+
+    rowsHtml += `
+      <div style="border:1px solid #e5e7eb; border-radius:8px; padding:10px; margin-bottom:10px;">
+        <strong>Tag ${escapeHtml(tag)}</strong> — ${escapeHtml(where)}
+        <label style="display:block; margin-top:8px;">
+          Park at
+          <select data-area-index="${index}" style="width:100%; margin-top:4px;">
+            <option value="">Select area...</option>
+            ${areaOptions()}
+          </select>
+          <select data-lot-index="${index}" style="width:100%; margin-top:4px;">
+            <option value="">Select lot...</option>
+          </select>
+        </label>
+        <label style="display:block; margin-top:8px;">
+          Blocking
+          <input data-blocking-index="${index}" type="text" placeholder="Tag (optional)" style="width:100%; margin-top:4px;" />
+        </label>
+        <button type="button" data-finish-index="${index}" style="margin-top:8px;">Finish</button>
+      </div>
+    `;
+  });
 
   let action = "";
   if (moving && !mine) {
     action = `<p>Already being moved by ${escapeHtml(currentRO.moveStartedBy || "another user")}.</p>`;
   } else {
-    action = `
-      <button id="pickupFinishMove" type="button">Finish</button>
-      <button id="pickupCancelMove" type="button" class="small-button secondary">Cancel</button>
-    `;
+    action = `<button id="pickupCancelMove" type="button" class="small-button secondary">Cancel</button>`;
   }
 
   card.hidden = false;
@@ -111,13 +195,26 @@ function renderCard() {
       <div><span>Customer</span><br><strong>${escapeHtml(currentRO.customerName || "")}</strong></div>
     </div>
     <p>Current location: <strong>${escapeHtml(currentWhere)}</strong></p>
-    <p>Blocked by: <strong>${escapeHtml(window.pickupBlockedBy || "—")}</strong></p>
-    <p>Destination: <strong>${escapeHtml(destination.destinationArea || "")} / ${escapeHtml(destination.destinationLabel || "")}</strong></p>
+    <h3 style="margin:14px 0 8px;">Move these first</h3>
+    ${rowsHtml}
     ${action}
   `;
 
-  card.querySelector("#pickupFinishMove")?.addEventListener("click", finishMove);
+  card.querySelectorAll("[data-area-index]").forEach((select) => {
+    select.addEventListener("change", () => {
+      const index = Number(select.dataset.areaIndex);
+      const lotSelect = card.querySelector(`[data-lot-index="${index}"]`);
+      if (!lotSelect) return;
+      lotSelect.innerHTML = `<option value="">Select lot...</option>${lotOptions(select.value)}`;
+    });
+  });
+
+  card.querySelectorAll("[data-finish-index]").forEach((button) => {
+    button.addEventListener("click", () => finishRow(Number(button.dataset.finishIndex)));
+  });
+
   card.querySelector("#pickupCancelMove")?.addEventListener("click", cancelMove);
+
   if (!moving) {
     startMove();
   }
@@ -175,6 +272,112 @@ async function startMove() {
     console.error(error);
     show(error?.message || "Could not start move.");
   }
+}
+
+async function finishRow(index) {
+  const row = moveRows[index];
+  if (!row || row.done) return;
+
+  const button = card.querySelector(`[data-finish-index="${index}"]`);
+  if (button) {
+    button.disabled = true;
+    button.innerHTML = `<span class="dexp-spinner"></span> Saving…`;
+  }
+
+  try {
+    if (row.isTarget) {
+      await finishMove();
+      return;
+    }
+    await finishBlocker(index);
+  } catch (error) {
+    console.error(error);
+    show(error?.message || "Could not finish.");
+    if (button) {
+      button.disabled = false;
+      button.textContent = "Finish";
+    }
+  }
+}
+
+async function finishBlocker(index) {
+  const row = moveRows[index];
+  const areaSelect = card.querySelector(`[data-area-index="${index}"]`);
+  const lotSelect = card.querySelector(`[data-lot-index="${index}"]`);
+  const blockingInput = card.querySelector(`[data-blocking-index="${index}"]`);
+
+  const area = String(areaSelect?.value || "").trim();
+  const lot = String(lotSelect?.value || "").trim();
+  const blocking = normalizeTag(blockingInput?.value || "");
+
+  if (!area || !lot) {
+    show("Select the area and lot.");
+    renderCard();
+    return;
+  }
+
+  if (blocking) {
+    const blocked = findROByTag(blocking, allROs);
+    if (!blocked || getROArea(blocked) !== area || getROLot(blocked) !== lot) {
+      show(`Blocking tag ${blocking} must already be in that lot.`);
+      renderCard();
+      return;
+    }
+  }
+
+  const movedTag = getROTag(row.ro);
+  const others = allROs.filter((ro) => {
+    return String(ro.blockedByTag || "").trim().toUpperCase() === movedTag;
+  });
+  for (const blocked of others) {
+    if (!blocked.id) continue;
+    await updateRO(
+      blocked.id,
+      { blockedByTag: "" },
+      {
+        module: "pickup-finish",
+        eventType: "blocked_by_cleared",
+        message: `Blocked by tag ${movedTag} cleared because that vehicle was moved`,
+      },
+    );
+  }
+
+  await updateRO(
+    row.ro.id,
+    {
+      [ROS_FIELDS.currentLocation]: lot,
+      currentLocation: lot,
+      currentLocationArea: area,
+      blockedByTag: "",
+      blockingTag: blocking,
+      locationUpdatedAt: Date.now(),
+    },
+    {
+      module: "pickup-finish",
+      eventType: "location_updated",
+      message: `Blocker parked at ${formatAreaLot(area, lot)}`,
+    },
+  );
+
+  if (blocking) {
+    const blocked = findROByTag(blocking, allROs);
+    if (blocked?.id) {
+      await updateRO(
+        blocked.id,
+        { blockedByTag: movedTag },
+        {
+          module: "pickup-finish",
+          eventType: "vehicle_blocked",
+          message: `Blocked by ${movedTag}`,
+        },
+      );
+    }
+  }
+
+  moveRows[index].done = true;
+  allROs = await getDealerROs();
+  show(`Tag ${movedTag} parked.`);
+  renderCard();
 }
 
 async function finishMove() {
