@@ -175,4 +175,16 @@ document.getElementById("rescanBtn")?.addEventListener("click", () => {
   startNativeScan();
 });
 
+document.getElementById("scanBackBtn")?.addEventListener("click", async () => {
+  const plugins = window.Capacitor?.Plugins || {};
+  const BarcodeScanner = plugins.BarcodeScanner || plugins.CapacitorMlkitBarcodeTextScanner;
+  await BarcodeScanner?.stopScan?.().catch(() => {});
+  await BarcodeScanner?.removeAllListeners?.().catch(() => {});
+  const back =
+    sessionStorage.getItem("dexp_scan_return") ||
+    "/pages/loaner-returns/loaner-returns.html";
+  sessionStorage.removeItem("dexp_scan_return");
+  location.href = back;
+});
+
 startNativeScan();
