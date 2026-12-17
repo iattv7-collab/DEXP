@@ -213,18 +213,58 @@ document.getElementById("lotTagSearchInput")?.addEventListener("input", (event) 
   });
 });
 
-function fillAreas() {
-  areaSelect.innerHTML = '<option value="">Select area...</option>';
-  Object.keys(groupedLocations).forEach((area) => {
-    const opt = document.createElement("option");
-    opt.value = area;
-    opt.textContent = formatAreaLabel(area);
-    areaSelect.appendChild(opt);
+function fillAreas(currentArea = "") {
+  const areas = Object.keys(groupedLocations);
+  const selected = areas.includes(currentArea) ? currentArea : "";
+  const wrap = document.getElementById("simpleAreaWrap");
+  if (!wrap) return;
+
+  if (areas.length >= 4) {
+    wrap.innerHTML = `
+      <select id="simpleAreaSelect" style="width:100%;">
+        <option value="">Select area...</option>
+        ${areas
+          .map((area) => `<option value="${escapeHtml(area)}" ${area === selected ? "selected" : ""}>${escapeHtml(formatAreaLabel(area))}</option>`)
+          .join("")}
+      </select>
+    `;
+  } else {
+    wrap.innerHTML = `
+      <div style="display:flex; flex-wrap:wrap; gap:10px;">
+        ${areas
+          .map(
+            (area) => `
+              <label style="display:flex; align-items:center; gap:4px;">
+                <input type="radio" name="simpleArea" value="${escapeHtml(area)}" ${area === selected ? "checked" : ""} />
+                ${escapeHtml(formatAreaLabel(area))}
+              </label>
+            `,
+          )
+          .join("")}
+      </div>
+    `;
+  }
+
+  wrap.querySelectorAll("input, select").forEach((control) => {
+    control.addEventListener("change", () => {
+      fillLots();
+      resetBlocking();
+      updateFinishState();
+    });
   });
+
+  if (selected) fillLots();
+}
+
+function currentAreaValue() {
+  const checked = document.querySelector('input[name="simpleArea"]:checked');
+  if (checked) return checked.value;
+  const select = document.getElementById("simpleAreaSelect");
+  return select?.value || "";
 }
 
 function fillLots() {
-  const area = areaSelect.value;
+  const area = currentAreaValue();
   lotSelect.innerHTML = '<option value="">Select lot...</option>';
   if (!area) return;
   (groupedLocations[area] || []).forEach((lot) => {
@@ -351,6 +391,7 @@ function renderResult(ro) {
   vehicleEl.textContent = ro.vehicle || "";
   advisorEl.textContent = ro.advisorName || "";
 
+  fillAreas(getROArea(ro));
   resetBlocking();
 }
 
@@ -375,7 +416,7 @@ async function onBlockingInput() {
   blockingEligible = false;
   updateFinishState();
 
-  const area = areaSelect.value;
+  const area = currentAreaValue();
   const lot = lotSelect.value;
   if (!area || !lot) return;
 
@@ -507,32 +548,37 @@ async function handleFinish() {
 }
 
 async function handleCancel() {
-  if (!currentRO) {
-    resetForm();
+  clearMessage();
+  const cameFromNotification = Boolean(activeNotificationId || activeRequestId);
+
+  if (currentRO?.id) {
+    try {
+      await updateRO(currentRO.id, {
+        moveStatus: "",
+        moveStartedByUid: "",
+        moveStartedByName: "",
+        moveStartedAtMs: null,
+        activeRequestId: "",
+        activeRequestTitle: "",
+      });
+    } catch (err) {
+      console.error(err);
+    }
+  }
+
+  if (activeRequestId) {
+    releaseRequestInProgress(activeRequestId).catch(() => {});
+  }
+  if (activeNotificationId) {
+    releaseNotificationRequest(activeNotificationId).catch(() => {});
+  }
+
+  if (cameFromNotification) {
+    window.location.href = "/pages/dashboard/index.html";
     return;
   }
-  clearMessage();
-  try {
-    await updateRO(currentRO.id, {
-      moveStatus: "",
-      moveStartedByUid: "",
-      moveStartedByName: "",
-      moveStartedAtMs: null,
-      activeRequestId: "",
-      activeRequestTitle: "",
-    });
 
-    if (activeRequestId) {
-      await releaseRequestInProgress(activeRequestId);
-    }
-    if (activeNotificationId) {
-      await releaseNotificationRequest(activeNotificationId);
-    }
-  } catch (err) {
-    console.error(err);
-  }
   resetForm();
-  window.location.href = "/pages/dashboard/index.html";
 }
 
 function resetForm() {
