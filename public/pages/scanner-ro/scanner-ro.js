@@ -15,6 +15,7 @@ import { decodeVIN } from "/js/services/vin/vin-decoder-service.js";
 
 import { MODULES } from "/js/config/modules.js";
 import { ROS_FIELDS } from "/js/config/ros-fields.js";
+import { showWorking, clearWorking } from "/js/shared/working.js";
 
 protectRoute({
   allowedModules: [MODULES.SCANNER_RO],
@@ -321,8 +322,7 @@ async function saveRO() {
     return;
   }
 
-  saveRoButton.disabled = true;
-  saveRoButton.textContent = "Saving...";
+  showWorking(saveRoButton, "Saving…");
 
   try {
     let existingByTag = null;
@@ -408,8 +408,7 @@ async function saveRO() {
     console.error("Failed to save RO:", error);
     showMessage(error?.message || "Could not save RO.");
   } finally {
-    saveRoButton.disabled = false;
-    saveRoButton.textContent = "Save RO";
+    clearWorking(saveRoButton, "Save RO");
   }
 }
 
