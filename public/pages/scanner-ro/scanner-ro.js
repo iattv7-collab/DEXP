@@ -288,6 +288,7 @@ if (roNumber) {
 }
 
 async function saveRO() {
+  showWorking(saveRoButton, "Saving…");
   clearMessage();
 
   roNumberInput.classList.remove("field-error");
@@ -321,8 +322,6 @@ async function saveRO() {
     showMessage("Enter at least RO, tag, or VIN before saving.");
     return;
   }
-
-  showWorking(saveRoButton, "Saving…");
 
   try {
     let existingByTag = null;
