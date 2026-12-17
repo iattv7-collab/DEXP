@@ -358,6 +358,15 @@ function releaseOpenClaim() {
 }
 
 function renderResult(ro) {
+  if (finishButton) {
+    finishButton.disabled = false;
+    finishButton.textContent = "Finish";
+  }
+  if (cancelButton) {
+    cancelButton.disabled = false;
+    cancelButton.textContent = "Cancel";
+  }
+
   tagEl.textContent = getROTag(ro) || "—";
   roEl.textContent = ro.roNumber || "—";
   locationEl.textContent = formatAreaLot(getROArea(ro), getROLot(ro)) || "—";
@@ -387,6 +396,7 @@ function renderResult(ro) {
   } else if (blockedByEl) {
     blockedByEl.classList.add("hidden");
   }
+  renderChainRows(chain);
 
   customerEl.textContent = ro.customerName || "";
   vinEl.textContent = ro.vin || "";
@@ -395,6 +405,124 @@ function renderResult(ro) {
 
   fillAreas(getROArea(ro));
   resetBlocking();
+}
+
+function renderChainRows(chain = []) {
+  const host = document.getElementById("simpleChainRows");
+  if (!host) return;
+  host.innerHTML = "";
+
+  const frontFirst = [...chain].reverse();
+  const blockers = frontFirst
+    .map((tag) => findROByTag(tag, lastROs))
+    .filter((ro) => ro?.id);
+
+  if (!blockers.length) {
+    updateFinishState();
+    return;
+  }
+
+  const areas = Object.keys(groupedLocations);
+
+  blockers.forEach((blocker) => {
+    const tag = getROTag(blocker) || "—";
+    const where = formatAreaLot(getROArea(blocker), getROLot(blocker)) || "—";
+    const currentArea = getROArea(blocker);
+    const useRadios = areas.length < 4;
+    const areaHtml = useRadios
+      ? `<div style="display:flex; flex-wrap:wrap; gap:10px;">
+          ${areas
+            .map(
+              (area) => `
+                <label style="display:flex; align-items:center; gap:4px;">
+                  <input type="radio" class="chain-area" name="chainArea-${escapeHtml(tag)}" value="${escapeHtml(area)}" ${area === currentArea ? "checked" : ""} />
+                  ${escapeHtml(formatAreaLabel(area))}
+                </label>
+              `,
+            )
+            .join("")}
+        </div>`
+      : `<select class="chain-area">
+          <option value="">Select area...</option>
+          ${areas
+            .map((area) => `<option value="${escapeHtml(area)}" ${area === currentArea ? "selected" : ""}>${escapeHtml(formatAreaLabel(area))}</option>`)
+            .join("")}
+        </select>`;
+
+    const block = document.createElement("div");
+    block.className = "tool-card";
+    block.style.marginTop = "10px";
+    block.innerHTML = `
+      <div><strong>Move first</strong> · Tag ${escapeHtml(tag)} · ${escapeHtml(where)}</div>
+      <label>Area
+        ${areaHtml}
+      </label>
+      <label>Lot
+        <select class="chain-lot">
+          <option value="">Select lot...</option>
+        </select>
+      </label>
+      <label>Is Blocking Tag
+        <input class="chain-blocking simple-blocking" type="text" placeholder="Tag (optional)" />
+      </label>
+      <div class="simple-finish-row">
+        <button type="button" class="chain-finish">Finish</button>
+      </div>
+    `;
+
+    const lotSelectRow = block.querySelector(".chain-lot");
+    const blockingRow = block.querySelector(".chain-blocking");
+    const finishRow = block.querySelector(".chain-finish");
+
+    function chainAreaValue() {
+      const checked = block.querySelector(".chain-area:checked");
+      if (checked) return checked.value;
+      const select = block.querySelector("select.chain-area");
+      return select?.value || "";
+    }
+
+    function fillChainLots() {
+      const area = chainAreaValue();
+      const lots = groupedLocations[area] || [];
+      lotSelectRow.innerHTML = `<option value="">Select lot...</option>` +
+        lots.map((lot) => `<option value="${escapeHtml(lot.label)}">${escapeHtml(lot.label)}</option>`).join("");
+    }
+
+    block.querySelectorAll(".chain-area").forEach((control) => {
+      control.addEventListener("change", fillChainLots);
+    });
+    fillChainLots();
+
+    finishRow.addEventListener("click", async () => {
+      const area = chainAreaValue();
+      const lot = lotSelectRow.value;
+      const blocking = normalizeTag(blockingRow.value);
+      if (!area || !lot) {
+        showMessage("Select the area and lot.");
+        return;
+      }
+      finishRow.disabled = true;
+      finishRow.innerHTML = `<span class="dexp-spinner"></span> Saving…`;
+      try {
+        await saveVehicleLocation({ ro: blocker, area, lot, blockingTag: blocking });
+        lastROs = await getDealerROs();
+        drawParking();
+        const fresh = findROByTag(getROTag(currentRO), lastROs) || currentRO;
+        currentRO = fresh;
+        renderResult(fresh);
+        showMessage(`Tag ${tag} parked.`);
+      } catch (err) {
+        console.error(err);
+        showMessage(err?.message || "Could not finish.");
+        finishRow.disabled = false;
+        finishRow.textContent = "Finish";
+      }
+    });
+
+    host.appendChild(block);
+  });
+
+  updateFinishState();
 }
 
 function resetBlocking() {
@@ -443,7 +571,8 @@ function destinationReady() {
 
 function updateFinishState() {
   const remoteBlocked = isWashRequest() && selectedLotIsRemote();
-  const ready = destinationReady() && blockingEligible && !remoteBlocked;
+  const chainLeft = Boolean(document.getElementById("simpleChainRows")?.children.length);
+  const ready = destinationReady() && blockingEligible && !remoteBlocked && !chainLeft;
   finishButton.disabled = !ready;
   if (locationEl) {
     if (remoteBlocked) {
@@ -538,6 +667,7 @@ async function handleFinish() {
     }
 
     showMessage("Finished.");
+    await loadROs();
     resetForm();
   } catch (err) {
     console.error(err);

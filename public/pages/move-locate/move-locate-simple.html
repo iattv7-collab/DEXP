@@ -185,7 +185,6 @@
 
       <section class="tool-card">
         <h3>Move Vehicle</h3>
-        <p class="tool-help">Search by RO or Tag</p>
 
         <div class="tool-row">
           <input id="simpleSearchInput" type="text" placeholder="RO # or Tag #" />
@@ -217,17 +216,18 @@
         </div>
 
         <div id="simpleResult" class="hidden">
-          <div class="tool-preview-grid">
+          <div class="tool-preview-grid" style="display:flex; gap:16px; flex-wrap:wrap;">
             <div><strong>Tag</strong> <span id="simpleTag"></span></div>
-            <div><strong>RO</strong> <span id="simpleRO"></span></div>
             <div><strong>Location</strong> <span id="simpleLocation"></span></div>
           </div>
           <div id="simpleToLine" class="simple-to-line hidden"></div>
           <div id="simpleWaiterLine" class="simple-to-line hidden" style="color:#a16207; font-weight:700;"></div>
           <div id="simpleBlockedBy" class="simple-to-line hidden"></div>
+          <div id="simpleChainRows"></div>
 
           <div class="simple-details-toggle" id="simpleDetailsToggle">Details</div>
           <div id="simpleDetails" class="simple-details hidden">
+            <div><b>RO:</b> <span id="simpleRO"></span></div>
             <div><b>Customer:</b> <span id="simpleCustomer"></span></div>
             <div><b>VIN:</b> <span id="simpleVIN"></span></div>
             <div><b>Model:</b> <span id="simpleVehicle"></span></div>

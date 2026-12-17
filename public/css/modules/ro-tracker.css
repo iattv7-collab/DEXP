@@ -46,6 +46,7 @@
   border: 1px solid var(--rt-grid);
   border-radius: 10px;
   overflow: auto;
+  max-height: calc(100vh - 320px);
 }
 
 /* TABLE */

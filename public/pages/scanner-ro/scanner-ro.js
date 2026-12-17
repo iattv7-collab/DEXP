@@ -130,6 +130,7 @@ async function processRoImageFile(file) {
     ocrDebugText.value = result.rawOcrText || "";
 
     await checkScannerDuplicates();
+    await updateSaveState();
 
     if (
       !roNumberInput.classList.contains("field-error") &&
@@ -216,12 +217,17 @@ function initializeScannerRO() {
     await processRoImageFile(file);
   });
 
-    if (fillTestDataButton) {
+  if (fillTestDataButton) {
     fillTestDataButton.addEventListener("click", fillTestData);
   }
 
   roNumberInput.addEventListener("input", checkScannerDuplicates);
-  tagNumberInput.addEventListener("input", checkScannerDuplicates);
+  tagNumberInput.addEventListener("input", () => {
+    checkScannerDuplicates();
+    updateSaveState();
+  });
+  advisorNumberInput.addEventListener("input", updateSaveState);
+  updateSaveState();
 
   saveRoButton.addEventListener("click", async () => {
     await saveRO();
@@ -252,7 +258,7 @@ async function checkScannerDuplicates() {
   let duplicateFound = false;
   const messages = [];
 
-if (roNumber) {
+  if (roNumber) {
     const existingRO = await findROByNumber(roNumber);
 
     if (existingRO) {
@@ -288,15 +294,20 @@ if (roNumber) {
 }
 
 async function saveRO() {
-  showWorking(saveRoButton, "Saving…");
   clearMessage();
-
-  roNumberInput.classList.remove("field-error");
-  tagNumberInput.classList.remove("field-error");
-
   const roNumber = roNumberInput.value.trim();
   const tagNumber = tagNumberInput.value.trim();
   const vin = vinInput.value.trim();
+
+  if (!tagNumber || !advisorNumberInput.value.trim()) {
+    showMessage("Enter a valid tag and advisor number.");
+    return;
+  }
+
+  showWorking(saveRoButton, "Saving…");
+
+  roNumberInput.classList.remove("field-error");
+  tagNumberInput.classList.remove("field-error");
 
   const hasDuplicate = await checkScannerDuplicates();
 
@@ -316,11 +327,6 @@ async function saveRO() {
     } catch (error) {
       console.error("VIN decode failed:", error);
     }
-  }
-
-  if (!roNumber && !tagNumber && !vin) {
-    showMessage("Enter at least RO, tag, or VIN before saving.");
-    return;
   }
 
   try {
@@ -411,6 +417,40 @@ async function saveRO() {
   }
 }
 
+let saveCheckToken = 0;
+
+async function updateSaveState() {
+  if (!saveRoButton) return;
+  const token = ++saveCheckToken;
+  saveRoButton.disabled = true;
+
+  const tag = tagNumberInput.value.trim();
+  const advisorNumber = advisorNumberInput.value.trim();
+
+  if (!tag || !advisorNumber) return;
+
+  try {
+    const advisor = await findActiveAdvisorByCompanyId(advisorNumber);
+    if (token !== saveCheckToken) return;
+    if (!advisor) return;
+
+    const existingTag = await findActiveROByTag(tag);
+    if (token !== saveCheckToken) return;
+
+    if (existingTag) {
+      const isIncomplete =
+        !String(existingTag[ROS_FIELDS.roNumber] || "").trim() &&
+        !String(existingTag[ROS_FIELDS.vin] || "").trim() &&
+        !String(existingTag[ROS_FIELDS.customerName] || "").trim();
+      if (!isIncomplete) return;
+    }
+
+    saveRoButton.disabled = false;
+  } catch (err) {
+    console.error(err);
+  }
+}
+
 function clearForm() {
   roNumberInput.value = "";
   tagNumberInput.value = "";
@@ -426,6 +466,7 @@ function clearForm() {
   roImageInput.value = "";
   imagePreview.removeAttribute("src");
   imagePreviewWrap.classList.add("hidden");
+  updateSaveState();
 }
 
 function showMessage(message) {
