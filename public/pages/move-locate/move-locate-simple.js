@@ -52,6 +52,8 @@ import {
   markNotificationInProgress,
 } from "/js/services/firestore/notification-requests-service.js";
 
+import { showWorking, clearWorking } from "/js/shared/working.js";
+
 protectRoute({ allowedModules: [MODULES.MOVE_LOCATE] });
 
 const searchInput = document.getElementById("simpleSearchInput");
@@ -112,7 +114,7 @@ function wireEvents() {
   detailsToggle.addEventListener("click", () => {
     detailsEl.classList.toggle("hidden");
   });
-  areaSelect.addEventListener("change", () => {
+  areaSelect?.addEventListener("change", () => {
     fillLots();
     resetBlocking();
     updateFinishState();
@@ -436,7 +438,7 @@ async function onBlockingInput() {
 }
 
 function destinationReady() {
-  return Boolean(areaSelect.value && lotSelect.value);
+  return Boolean(currentAreaValue() && lotSelect.value);
 }
 
 function updateFinishState() {
@@ -460,7 +462,7 @@ async function handleFinish() {
   if (!currentRO || finishButton.disabled) return;
   clearMessage();
   const session = getSession();
-  const area = areaSelect.value;
+  const area = currentAreaValue();
   const lot = lotSelect.value;
   const blocking = normalizeTag(blockingInput.value);
 
@@ -470,9 +472,8 @@ async function handleFinish() {
     return;
   }
 
-  finishButton.disabled = true;
-  finishButton.innerHTML = `<span class="dexp-spinner"></span> Saving…`;
-  cancelButton.disabled = true;
+  showWorking(finishButton, "Saving…");
+  if (cancelButton) cancelButton.disabled = true;
 
   try {
     await saveVehicleLocation({
@@ -541,14 +542,15 @@ async function handleFinish() {
   } catch (err) {
     console.error(err);
     showMessage(err?.message || "Could not finish.");
-    finishButton.disabled = false;
-    finishButton.textContent = "Finish";
-    cancelButton.disabled = false;
+    clearWorking(finishButton, "Finish");
+    if (cancelButton) cancelButton.disabled = false;
   }
 }
 
 async function handleCancel() {
   clearMessage();
+  showWorking(cancelButton, "Working…");
+  if (finishButton) finishButton.disabled = true;
   const cameFromNotification = Boolean(activeNotificationId || activeRequestId);
 
   if (currentRO?.id) {
@@ -588,8 +590,8 @@ function resetForm() {
   searchButton.disabled = true;
   detailsEl.classList.add("hidden");
   resetBlocking();
-  areaSelect.value = "";
-  lotSelect.innerHTML = '<option value="">Select lot...</option>';
+  fillAreas("");
+  if (lotSelect) lotSelect.innerHTML = '<option value="">Select lot...</option>';
   updateFinishState();
 }
 
