@@ -182,6 +182,8 @@ function buildTrackerTabs() {
   const myROsButton = document.createElement("button");
 
   myROsButton.type = "button";
+  myROsButton.className = "rt-tracker-tab";
+  myROsButton.dataset.ownerId = session.uid || "";
   myROsButton.textContent = "My ROs";
 
   myROsButton.addEventListener("click", () => {
@@ -192,6 +194,7 @@ function buildTrackerTabs() {
     startROTrackerWatch(session.uid);
 
     setTrackerViewLabel("");
+    highlightActiveTrackerTab();
   });
 
   tabsRow.appendChild(myROsButton);
@@ -228,6 +231,8 @@ function buildTrackerTabs() {
   pageTitleRow.after(tabsRow);
   tabsRow.after(trackerViewLabel);
   trackerViewLabel.after(sharingStatusLabel);
+
+  highlightActiveTrackerTab();
 }
 
 function buildSharedTabs(shares = []) {
@@ -245,7 +250,8 @@ function buildSharedTabs(shares = []) {
     const button = document.createElement("button");
 
     button.type = "button";
-    button.className = "shared-tracker-tab";
+    button.className = "shared-tracker-tab rt-tracker-tab";
+    button.dataset.ownerId = share.ownerAdvisorId || "";
     button.textContent = share.ownerAdvisorName || "Shared Tracker";
 
     button.addEventListener("click", () => {
@@ -262,9 +268,25 @@ function buildSharedTabs(shares = []) {
       setTrackerViewLabel(
         `Viewing: ${share.ownerAdvisorName || "Shared"} RO Tracker`,
       );
+      highlightActiveTrackerTab();
     });
 
     tabsRow.appendChild(button);
+  });
+
+  highlightActiveTrackerTab();
+}
+
+function highlightActiveTrackerTab() {
+  const tabsRow = document.getElementById("roTrackerTabs");
+  if (!tabsRow) return;
+
+  tabsRow.querySelectorAll(".rt-tracker-tab").forEach((button) => {
+    const active = button.dataset.ownerId === currentTrackerOwnerId;
+    button.style.background = active ? "#0031c6" : "#dbeafe";
+    button.style.color = active ? "#ffffff" : "#1E40AF";
+    button.style.fontWeight = active ? "700" : "600";
+    button.style.boxShadow = "";
   });
 }
 
@@ -283,6 +305,8 @@ function updateSharingStatusLabel(sharing) {
     if (shareButton) {
       shareButton.textContent = "Shared";
       shareButton.style.background = "#c47f00";
+      shareButton.style.color = "#ffffff";
+      shareButton.style.fontWeight = "700";
     }
 
     return;
@@ -292,7 +316,9 @@ function updateSharingStatusLabel(sharing) {
 
   if (shareButton) {
     shareButton.textContent = "Share";
-    shareButton.style.background = "";
+    shareButton.style.background = "#dbeafe";
+    shareButton.style.color = "#1E40AF";
+    shareButton.style.fontWeight = "600";
   }
 }
 

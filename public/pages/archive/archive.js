@@ -47,6 +47,10 @@ function initializeArchive() {
     title: "Archive",
   });
 
+  document.getElementById("btnBackToROTracker")?.addEventListener("click", () => {
+    window.location.href = "/pages/ro-tracker/index.html";
+  });
+
   buildTableHead();
 
   archiveSearchInput.addEventListener("input", () => {

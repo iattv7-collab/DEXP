@@ -9,10 +9,11 @@
   <title>Archive</title>
 
   <link rel="stylesheet" href="/css/core/base.css" />
+  <link rel="stylesheet" href="/css/modules/ro-tracker.css?v=15" />
 </head>
 
 <body>
-  <main id="archivePage" class="page-shell full-page">
+  <main id="archivePage" class="ro-tracker-shell"></main>
 
     <section class="page-card">
 
@@ -21,6 +22,13 @@
           <h2>Archive</h2>
           <p>Archived repair orders for this dealer.</p>
         </div>
+
+        <button
+          id="btnBackToROTracker"
+          type="button"
+        >
+          Back to RO Tracker
+        </button>
       </div>
 
       <div class="toolbar-row">
@@ -31,8 +39,8 @@
         />
       </div>
 
-      <section class="table-wrap">
-        <table class="data-table">
+      <section class="ro-tracker-table-wrap">
+        <table class="ro-tracker-table">
           <thead>
             <tr id="archiveTableHead"></tr>
           </thead>

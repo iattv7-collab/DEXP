@@ -21,7 +21,7 @@
   box-sizing: border-box;
 }
 
-#roTrackerPage .page-card {
+.ro-tracker-shell .page-card {
   width: 100%;
   max-width: none;
   margin: 0;
@@ -362,6 +362,11 @@
   background: #cf3d3d;
 }
 
+.ro-tracker-table tr.row-followup-due td,
+.ro-tracker-table tr.row-followup-due td:nth-child(1) {
+  background: #fdecef;
+}
+
 /* NO-YEAR DATE FIELD */
 
 .rt-datewrap {
@@ -579,4 +584,12 @@ body.rt-col-resizing .rt-col-resize {
 body.rt-col-resizing {
   cursor: col-resize;
   user-select: none;
+}
+
+#btnFollowUp,
+#btnArchiveView,
+#btnSettings {
+  background: #dbeafe;
+  color: #1E40AF;
+  font-weight: 600;
 }

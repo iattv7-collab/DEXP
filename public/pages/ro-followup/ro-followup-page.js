@@ -91,7 +91,7 @@ function renderRows() {
     const isDue = Number(ro.followupDueAtMs || 0) <= Date.now();
 
     if (isDue) {
-      tr.style.background = "rgba(255, 230, 120, 0.55)";
+      tr.classList.add("row-followup-due");
     }
 
     tr.innerHTML = `
