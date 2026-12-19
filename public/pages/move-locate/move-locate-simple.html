@@ -148,6 +148,20 @@
         min-width: 120px;
       }
     }
+
+    .search-mode {
+      border: 1px solid #1E40AF;
+      background: #fff;
+      color: #1E40AF;
+      border-radius: 6px;
+      padding: 6px 10px;
+      cursor: pointer;
+    }
+
+    .search-mode.on {
+      background: #1E40AF;
+      color: #fff;
+    }
   </style>
 </head>
 
@@ -187,6 +201,8 @@
         <h3>Move Vehicle</h3>
 
         <div class="tool-row">
+          <button id="simpleModeTag" type="button" class="search-mode on">Tag / RO</button>
+          <button id="simpleModeVin" type="button" class="search-mode">VIN</button>
           <input id="simpleSearchInput" type="text" placeholder="RO # or Tag #" />
           <button id="simpleSearchButton" type="button" disabled>Search</button>
         </div>
@@ -261,7 +277,7 @@
   </main>
 
   <script type="module" src="/js/core/app.js"></script>
-  <script type="module" src="/pages/move-locate/move-locate-simple.js?v=9"></script>
+  <script type="module" src="/pages/move-locate/move-locate-simple.js?v=11"></script>
 </body>
 
 </html>

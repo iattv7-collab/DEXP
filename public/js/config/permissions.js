@@ -27,6 +27,9 @@ export const PERMISSIONS = {
   APPOINTMENTS_VIEW: "appointments.view",
   APPOINTMENTS_EDIT: "appointments.edit",
 
+  ESTIMATE_VIEW: "estimate.view",
+  ESTIMATE_EDIT: "estimate.edit",
+
   NOTIFICATIONS_VIEW: "notifications.view",
   NOTIFICATIONS_MANAGE: "notifications.manage",
 

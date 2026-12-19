@@ -645,6 +645,39 @@ export async function findROByNumber(roNumber = "") {
   return snapshot.empty ? null : snapshot.docs[0].data();
 }
 
+export async function findROsByVin(vin = "") {
+  const session = getSession();
+  const value = String(vin || "").trim().toUpperCase();
+  if (!session?.dealerId || !value) return [];
+
+  const field = value.length === 8 ? ROS_FIELDS.vinLast8 : ROS_FIELDS.vin;
+  const q = query(
+    collection(db, ROS_COLLECTION),
+    where(ROS_FIELDS.dealerId, "==", session.dealerId),
+    where(field, "==", value),
+    limit(10),
+  );
+  const snapshot = await getDocs(q);
+  return snapshot.docs.map((docSnap) => docSnap.data());
+}
+
+export async function findROByVin(vin = "") {
+  const matches = await findROsByVin(vin);
+  return pickBestRO(matches);
+}
+
+function pickBestRO(matches = []) {
+  if (!matches.length) return null;
+  const active = matches.filter((ro) => String(ro.status || "").toLowerCase() !== "archived");
+  const pool = active.length ? active : matches;
+  pool.sort((a, b) => {
+    const aMs = Number(a.archivedAtMs || a.createdAtMs || 0);
+    const bMs = Number(b.archivedAtMs || b.createdAtMs || 0);
+    return bMs - aMs;
+  });
+  return pool[0];
+}
+
 export async function findActiveROByNumber(roNumber = "") {
   const ro = await findROByNumber(roNumber);
 

@@ -35,6 +35,7 @@ export const MODULES = {
   OPERATIONS: "operations",
   APPOINTMENTS: "appointments",
   DISPATCH: "dispatch",
+  ESTIMATE: "estimate-generator",
 };
 
 export const MODULE_CONFIG = {
@@ -254,6 +255,13 @@ export const MODULE_CONFIG = {
     icon: "monitoring",
     permission: PERMISSIONS.OPERATIONS_VIEW,
   },
+
+  [MODULES.ESTIMATE]: {
+    label: "Estimate",
+    route: "/pages/estimate/index.html",
+    icon: "request_quote",
+    permission: PERMISSIONS.ESTIMATE_VIEW,
+  },
 };
 
 export const CORE_REQUIRED_MODULES = [
@@ -356,5 +364,11 @@ export const SELLABLE_MODULE_GROUPS = [
     id: "dispatch-board",
     label: "Dispatch",
     modules: [MODULES.DISPATCH],
+  },
+
+  {
+    id: "estimate",
+    label: "Estimate",
+    modules: [MODULES.ESTIMATE],
   },
 ];

@@ -1,0 +1,226 @@
+/* public/css/modules/estimate.css */
+
+.estimate-doc {
+  width: 820px;
+  max-width: 100%;
+  margin: 18px auto;
+  padding: 28px 32px;
+  background: #fff;
+  border: 1px solid #d7d7d7;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.06);
+  font-family: "Times New Roman", Times, serif;
+  color: #111;
+}
+
+.estimate-doc-head,
+.estimate-doc-line,
+.estimate-job-head,
+.estimate-doc-totals div,
+.estimate-doc-actions {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: center;
+}
+
+.estimate-dealer {
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+}
+
+.estimate-doc-label {
+  margin-top: 4px;
+  font-size: 15px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+.estimate-doc-meta {
+  text-align: right;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.estimate-doc-block,
+.estimate-job,
+.estimate-doc-totals {
+  margin-top: 18px;
+  border-top: 1px solid #111;
+  padding-top: 10px;
+}
+
+.estimate-doc-line {
+  padding: 3px 0;
+  font-size: 15px;
+}
+
+.estimate-doc-line span {
+  width: 90px;
+}
+
+.estimate-doc input,
+.estimate-job input {
+  border: 0;
+  border-bottom: 1px solid transparent;
+  background: transparent;
+  font: inherit;
+  color: inherit;
+  width: 100%;
+  padding: 1px 2px;
+}
+
+.estimate-doc input:focus,
+.estimate-job input:focus {
+  outline: none;
+  border-bottom-color: #1E40AF;
+}
+
+.estimate-job-title {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.estimate-job-tools {
+  display: flex;
+  gap: 8px;
+  margin: 8px 0;
+  font-family: Arial, sans-serif;
+  font-size: 12px;
+}
+
+.estimate-job-tools button,
+.estimate-add-job,
+.estimate-doc-actions button,
+.estimate-source-btn {
+  border: 1px solid #1E40AF;
+  background: #fff;
+  color: #1E40AF;
+  border-radius: 6px;
+  padding: 4px 8px;
+  cursor: pointer;
+}
+
+.estimate-parts {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  margin-top: 8px;
+  font-size: 14px;
+}
+
+.estimate-parts th,
+.estimate-parts td {
+  padding: 4px 6px;
+  vertical-align: middle;
+}
+
+.estimate-parts th {
+  border-bottom: 1px solid #111;
+  text-align: left;
+}
+
+.estimate-parts td {
+  border-bottom: 1px solid #eee;
+}
+
+.estimate-parts .c1 { width: 18%; }
+.estimate-parts .c2 { width: 34%; }
+.estimate-parts .c3 { width: 12%; }
+.estimate-parts .c4 { width: 16%; }
+.estimate-parts .c5 { width: 16%; }
+.estimate-parts .c6 { width: 4%; }
+
+.estimate-parts td:nth-child(3),
+.estimate-parts th:nth-child(3) { text-align: center; }
+
+.estimate-parts td:nth-child(4),
+.estimate-parts td:nth-child(5),
+.estimate-parts th:nth-child(4),
+.estimate-parts th:nth-child(5) { text-align: right; }
+
+.estimate-job-sub,
+.estimate-doc-totals {
+  padding-right: 4%;
+}
+
+.estimate-parts input {
+  width: 100%;
+  box-sizing: border-box;
+  text-align: inherit;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  color: inherit;
+}
+
+.estimate-parts input[type="number"]::-webkit-outer-spin-button,
+.estimate-parts input[type="number"]::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.estimate-job-sub {
+  text-align: right;
+  margin-top: 6px;
+  font-weight: 700;
+}
+
+.estimate-doc-totals {
+  width: 240px;
+  margin-left: auto;
+  font-size: 15px;
+}
+
+.estimate-legal {
+  margin-top: 22px;
+  font-size: 12px;
+  color: #444;
+}
+
+.estimate-doc-actions {
+  justify-content: flex-end;
+  margin-top: 12px;
+}
+
+.estimate-source-btn {
+  font-size: 11px;
+  padding: 2px 8px;
+  white-space: nowrap;
+}
+
+.estimate-source-name {
+  font-size: 11px;
+  color: #666;
+  margin-top: 2px;
+}
+
+.estimate-plus {
+  border: 0;
+  background: transparent;
+  color: #1E40AF;
+  font-size: 18px;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 0 4px;
+}
+
+.estimate-saved {
+  width: 820px;
+  max-width: 100%;
+  margin: 12px auto 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-family: Arial, sans-serif;
+  font-size: 13px;
+}
+
+.estimate-saved button {
+  border: 1px solid #1E40AF;
+  background: #fff;
+  color: #1E40AF;
+  border-radius: 6px;
+  padding: 4px 8px;
+  cursor: pointer;
+}

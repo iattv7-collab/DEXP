@@ -10,6 +10,7 @@ import {
   getDealerROs,
   findActiveROByTag,
   findActiveROByNumber,
+  findROByVin,
   updateRO,
   createRO,
 } from "/js/services/firestore/ros-service.js";
@@ -58,6 +59,8 @@ protectRoute({ allowedModules: [MODULES.MOVE_LOCATE] });
 
 const searchInput = document.getElementById("simpleSearchInput");
 const searchButton = document.getElementById("simpleSearchButton");
+const modeTagButton = document.getElementById("simpleModeTag");
+const modeVinButton = document.getElementById("simpleModeVin");
 const messageEl = document.getElementById("simpleMessage");
 const resultEl = document.getElementById("simpleResult");
 const tagEl = document.getElementById("simpleTag");
@@ -85,6 +88,7 @@ const saveAddTagButton = document.getElementById("simpleSaveAddTag");
 const addTagCancelButton = document.getElementById("simpleAddTagCancel");
 
 let currentRO = null;
+let searchMode = "tag";
 let groupedLocations = {};
 let lastROs = [];
 let blockingEligible = true;
@@ -110,6 +114,8 @@ function wireEvents() {
   searchInput.addEventListener("keydown", (e) => {
     if (e.key === "Enter") findVehicle();
   });
+  modeTagButton?.addEventListener("click", () => setSearchMode("tag"));
+  modeVinButton?.addEventListener("click", () => setSearchMode("vin"));
   searchButton.addEventListener("click", findVehicle);
   detailsToggle.addEventListener("click", () => {
     detailsEl.classList.toggle("hidden");
@@ -226,23 +232,23 @@ function fillAreas(currentArea = "") {
       <select id="simpleAreaSelect" style="width:100%;">
         <option value="">Select area...</option>
         ${areas
-          .map((area) => `<option value="${escapeHtml(area)}" ${area === selected ? "selected" : ""}>${escapeHtml(formatAreaLabel(area))}</option>`)
-          .join("")}
+        .map((area) => `<option value="${escapeHtml(area)}" ${area === selected ? "selected" : ""}>${escapeHtml(formatAreaLabel(area))}</option>`)
+        .join("")}
       </select>
     `;
   } else {
     wrap.innerHTML = `
       <div style="display:flex; flex-wrap:wrap; gap:10px;">
         ${areas
-          .map(
-            (area) => `
+        .map(
+          (area) => `
               <label style="display:flex; align-items:center; gap:4px;">
                 <input type="radio" name="simpleArea" value="${escapeHtml(area)}" ${area === selected ? "checked" : ""} />
                 ${escapeHtml(formatAreaLabel(area))}
               </label>
             `,
-          )
-          .join("")}
+        )
+        .join("")}
       </div>
     `;
   }
@@ -289,6 +295,16 @@ function isWashRequest() {
   return title.includes("wash") || type.includes("wash");
 }
 
+function setSearchMode(mode) {
+  searchMode = mode === "vin" ? "vin" : "tag";
+  modeTagButton?.classList.toggle("on", searchMode === "tag");
+  modeVinButton?.classList.toggle("on", searchMode === "vin");
+  searchInput.placeholder = searchMode === "vin" ? "VIN or last 8" : "RO # or Tag #";
+  searchInput.value = "";
+  searchButton.disabled = true;
+  searchInput.focus();
+}
+
 async function findVehicle() {
   const raw = searchInput.value.trim();
   if (!raw) return;
@@ -300,13 +316,19 @@ async function findVehicle() {
   if (searchButton) searchButton.disabled = true;
 
   const tag = normalizeTag(raw);
-  let ro = await findActiveROByTag(tag);
-  if (!ro) ro = await findActiveROByNumber(raw);
+  let ro = null;
+  if (searchMode === "vin") {
+    ro = await findROByVin(raw);
+    if (ro && String(ro.status || "").toLowerCase() === "archived") ro = null;
+  } else {
+    ro = await findActiveROByTag(tag);
+    if (!ro) ro = await findActiveROByNumber(raw);
+  }
 
   if (!ro) {
     clearMessage();
     showMessage("No active RO found.");
-    showAddTag(tag);
+    if (searchMode === "tag") showAddTag(tag);
     releaseOpenClaim();
     if (searchButton) searchButton.disabled = !searchInput.value.trim();
     return;
@@ -432,21 +454,21 @@ function renderChainRows(chain = []) {
     const areaHtml = useRadios
       ? `<div style="display:flex; flex-wrap:wrap; gap:10px;">
           ${areas
-            .map(
-              (area) => `
+        .map(
+          (area) => `
                 <label style="display:flex; align-items:center; gap:4px;">
                   <input type="radio" class="chain-area" name="chainArea-${escapeHtml(tag)}" value="${escapeHtml(area)}" ${area === currentArea ? "checked" : ""} />
                   ${escapeHtml(formatAreaLabel(area))}
                 </label>
               `,
-            )
-            .join("")}
+        )
+        .join("")}
         </div>`
       : `<select class="chain-area">
           <option value="">Select area...</option>
           ${areas
-            .map((area) => `<option value="${escapeHtml(area)}" ${area === currentArea ? "selected" : ""}>${escapeHtml(formatAreaLabel(area))}</option>`)
-            .join("")}
+        .map((area) => `<option value="${escapeHtml(area)}" ${area === currentArea ? "selected" : ""}>${escapeHtml(formatAreaLabel(area))}</option>`)
+        .join("")}
         </select>`;
 
     const block = document.createElement("div");
@@ -699,10 +721,10 @@ async function handleCancel() {
   }
 
   if (activeRequestId) {
-    releaseRequestInProgress(activeRequestId).catch(() => {});
+    releaseRequestInProgress(activeRequestId).catch(() => { });
   }
   if (activeNotificationId) {
-    releaseNotificationRequest(activeNotificationId).catch(() => {});
+    releaseNotificationRequest(activeNotificationId).catch(() => { });
   }
 
   if (cameFromNotification) {
