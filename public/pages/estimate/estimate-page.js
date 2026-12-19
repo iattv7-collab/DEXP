@@ -18,6 +18,7 @@ let estimateStatus = "draft";
 let estimateRevision = 1;
 let parentId = "";
 let focusPart = null;
+let dirty = false;
 
 window.addEventListener("dexp-session-ready", init);
 if (document.readyState !== "loading") init();
@@ -42,14 +43,23 @@ function init() {
   });
   document.getElementById("btnSaveDraft")?.addEventListener("click", saveDraft);
   document.getElementById("btnFinalize")?.addEventListener("click", finalize);
-  document.getElementById("roNumber")?.addEventListener("keydown", (event) => {
+  document.getElementById("btnPrint")?.addEventListener("click", printEstimate);
+  document.addEventListener("input", () => { dirty = true; });
+  window.addEventListener("pagehide", () => {
+    if (dirty && estimateStatus !== "finalized") saveDraft();
+  });
+  const roInput = document.getElementById("roNumber");
+  const vinInput = document.getElementById("vin");
+  roInput?.addEventListener("keydown", (event) => {
     if (event.key !== "Tab" && event.key !== "Enter") return;
     lookupRO();
   });
-  document.getElementById("vin")?.addEventListener("keydown", (event) => {
+  roInput?.addEventListener("blur", lookupRO);
+  vinInput?.addEventListener("keydown", (event) => {
     if (event.key !== "Tab" && event.key !== "Enter") return;
     lookupVIN();
   });
+  vinInput?.addEventListener("blur", lookupVIN);
   addJob();
     wireEstimateSearch();
 }
@@ -68,8 +78,12 @@ async function lookupRO() {
 
   const name = document.getElementById("customerName");
   const vin = document.getElementById("vin");
+  const phone = document.getElementById("customerPhone");
+  const email = document.getElementById("customerEmail");
   if (name) name.value = ro.customerName || "";
   if (vin) vin.value = ro.vin || "";
+  if (phone) phone.value = ro.customerPhone || "";
+  if (email) email.value = ro.customerEmail || "";
   showMessage(ro.status === "archived" ? "Loaded from archive." : "Loaded from active RO.");
 }
 
@@ -138,6 +152,8 @@ async function openEstimate(id) {
   estimateRevision = Number(saved.revision || 1);
   parentId = saved.parentId || "";
   document.getElementById("customerName").value = saved.customerName || "";
+  document.getElementById("customerPhone").value = saved.customerPhone || "";
+  document.getElementById("customerEmail").value = saved.customerEmail || "";
   document.getElementById("vin").value = saved.vin || "";
   document.getElementById("roNumber").value = saved.roNumber || "";
   jobs = Array.isArray(saved.jobs) ? saved.jobs : [];
@@ -169,6 +185,10 @@ function applyRO(ro, note) {
   if (name) name.value = ro.customerName || "";
   if (roNumber) roNumber.value = ro.roNumber || "";
   if (vin && ro.vin) vin.value = ro.vin;
+  const phone = document.getElementById("customerPhone");
+  const email = document.getElementById("customerEmail");
+  if (phone) phone.value = ro.customerPhone || "";
+  if (email) email.value = ro.customerEmail || "";
   showMessage(note);
 }
 
@@ -379,6 +399,8 @@ function readEstimate() {
     revision: estimateRevision,
     parentId,
     customerName: document.getElementById("customerName")?.value || "",
+    customerPhone: document.getElementById("customerPhone")?.value || "",
+    customerEmail: document.getElementById("customerEmail")?.value || "",
     vin: document.getElementById("vin")?.value || "",
     roNumber: document.getElementById("roNumber")?.value || "",
     jobs,
@@ -406,6 +428,7 @@ async function saveDraft() {
     estimateId = saved.id;
     estimateStatus = "draft";
     showMessage(`Draft saved. ${estimateId}`);
+    dirty = false;
   } catch (err) {
     showMessage(err?.message || "Could not save draft.");
   }
@@ -417,19 +440,19 @@ async function finalize() {
     showMessage(problem);
     return;
   }
-  if (!estimateId) {
-    showMessage("Save a draft first.");
-    return;
-  }
-  if (estimateStatus === "finalized") {
-    showMessage("Already locked. Save Draft starts a new revision.");
-    return;
-  }
 
-  showMessage("Locking estimate...");
+  showMessage("Saving and locking...");
   try {
+    if (estimateStatus === "finalized") {
+      showMessage("Already locked. Save Draft starts a new revision.");
+      return;
+    }
+    const saved = await saveEstimateDraft(readEstimate());
+    estimateId = saved.id;
+    estimateStatus = "draft";
     const locked = await finalizeEstimate(readEstimate());
     estimateStatus = "finalized";
+    dirty = false;
     showMessage(`Locked. Valid 30 days. ${locked.id}`);
   } catch (err) {
     showMessage(err?.message || "Could not finalize.");
@@ -439,12 +462,64 @@ async function finalize() {
 function firstPartProblem() {
   for (const job of jobs) {
     for (const part of job.parts || []) {
-      if (partProblem(part)) return "Finish adding the part or delete the line.";
+      if (partProblem(part) === "incomplete") return "Finish adding the part or delete the line.";
     }
   }
   return "";
 }
 
+async function printEstimate() {
+  const { jsPDF } = await import("https://cdn.jsdelivr.net/npm/jspdf@2.5.2/+esm");
+  const doc = new jsPDF();
+  const data = readEstimate();
+  let y = 16;
+
+  doc.setFontSize(16);
+  doc.text("Repair Estimate", 14, y);
+  y += 10;
+  doc.setFontSize(11);
+  [
+    `Customer: ${data.customerName || ""}`,
+    `Phone: ${data.customerPhone || ""}`,
+    `Email: ${data.customerEmail || ""}`,
+    `VIN: ${data.vin || ""}`,
+    `RO: ${data.roNumber || ""}`,
+  ].forEach((line) => {
+    doc.text(line, 14, y);
+    y += 6;
+  });
+
+  (data.jobs || []).forEach((job) => {
+    y += 4;
+    doc.setFontSize(12);
+    doc.text(job.title || "Job", 14, y);
+    y += 6;
+    doc.setFontSize(10);
+    (job.parts || []).forEach((part) => {
+      if (!String(part.partNumber || "").trim()) return;
+      const amount = Number(part.qty || 0) * Number(part.unitPrice || 0);
+      doc.text(`${part.partNumber}  ${part.description || ""}  ${part.qty} x ${part.unitPrice}  ${money(amount)}`, 14, y);
+      y += 5;
+    });
+    (job.labor || []).forEach((row) => {
+      const amount = Number(row.hours || 0) * Number(row.rate || 0);
+      doc.text(`Labor: ${row.description || ""}  ${row.hours} x ${row.rate}  ${money(amount)}`, 14, y);
+      y += 5;
+    });
+  });
+
+  y += 6;
+  doc.setFontSize(12);
+  doc.text(`Total ${money(data.grandTotal)}`, 14, y);
+
+  const blob = doc.output("blob");
+  const file = new File([blob], "estimate.pdf", { type: "application/pdf" });
+  if (navigator.share && navigator.canShare?.({ files: [file] })) {
+    await navigator.share({ files: [file], title: "Estimate" });
+    return;
+  }
+  doc.save("estimate.pdf");
+}
 
 function showMessage(text) {
   if (messageEl) messageEl.textContent = text;

@@ -34,6 +34,8 @@ export async function saveEstimateDraft(estimate = {}) {
     dealerId: session.dealerId,
     status: "draft",
     customerName: estimate.customerName || "",
+    customerPhone: estimate.customerPhone || "",
+    customerEmail: estimate.customerEmail || "",
     vin: estimate.vin || "",
     roNumber: estimate.roNumber || "",
     advisorId: session.uid || "",

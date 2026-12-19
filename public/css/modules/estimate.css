@@ -224,3 +224,34 @@
   padding: 4px 8px;
   cursor: pointer;
 }
+
+@media print {
+  body {
+    background: #fff;
+  }
+
+  #appHeader,
+  #estimateSearch,
+  .estimate-doc-actions,
+  #estimateMessage,
+  .estimate-source-btn,
+  .estimate-plus,
+  .estimate-add-job,
+  button {
+    display: none !important;
+  }
+
+  .estimate-doc {
+    width: auto;
+    margin: 0;
+    border: 0;
+    box-shadow: none;
+    padding: 0;
+  }
+
+  .estimate-parts input,
+  .estimate-doc input,
+  .estimate-job input {
+    border: 0;
+  }
+}
