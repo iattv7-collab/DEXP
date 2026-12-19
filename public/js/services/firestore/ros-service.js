@@ -497,6 +497,51 @@ export function watchArchivedROs(callback, advisorId = null) {
   });
 }
 
+export async function getDueFollowUpCount(advisorId) {
+  const session = getSession();
+  if (!session?.dealerId || !advisorId) return 0;
+
+  const q = query(
+    collection(db, ROS_COLLECTION),
+    where(ROS_FIELDS.dealerId, "==", session.dealerId),
+    where(ROS_FIELDS.status, "==", ROS_STATUS.ARCHIVED),
+    where(ROS_FIELDS.advisorId, "==", advisorId),
+    where(ROS_FIELDS.followupStatus, "==", "pending"),
+    limit(200),
+  );
+
+  const snapshot = await getDocs(q);
+  const now = Date.now();
+
+  return snapshot.docs.filter((docSnap) => {
+    const due = Number(docSnap.data()?.followupDueAtMs || 0);
+    return due > 0 && due <= now;
+  }).length;
+}
+
+export async function getPendingFollowUps(advisorId = null) {
+  const session = getSession();
+  if (!session?.dealerId) return [];
+
+  const constraints = [
+    where(ROS_FIELDS.dealerId, "==", session.dealerId),
+    where(ROS_FIELDS.status, "==", ROS_STATUS.ARCHIVED),
+    where(ROS_FIELDS.followupStatus, "==", "pending"),
+  ];
+
+  if (advisorId) {
+    constraints.push(where(ROS_FIELDS.advisorId, "==", advisorId));
+  }
+
+  const snapshot = await getDocs(
+    query(collection(db, ROS_COLLECTION), ...constraints, limit(200)),
+  );
+
+  return snapshot.docs
+    .map((docSnap) => docSnap.data())
+    .sort((a, b) => Number(a.followupDueAtMs || 0) - Number(b.followupDueAtMs || 0));
+}
+
 export function watchDealerROs(callback) {
   const session = getSession();
 

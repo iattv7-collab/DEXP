@@ -5,7 +5,7 @@ import { protectRoute } from "/js/core/router.js";
 import { renderAppHeader } from "/js/shared/app-header.js";
 
 import {
-  watchArchivedROs,
+  getPendingFollowUps,
   updateRO,
 } from "/js/services/firestore/ros-service.js";
 
@@ -49,21 +49,10 @@ async function initializePage() {
   const advisorId =
     getSession()?.role === "advisor" ? viewOwner?.advisorId : null;
 
-  watchArchivedROs((rows) => {
-    let filtered = rows.filter((ro) => {
-      return ro.followupStatus === "pending";
-    });
-
-    filtered.sort((a, b) => {
-      const dueA = Number(a.followupDueAtMs || Number.MAX_SAFE_INTEGER);
-      const dueB = Number(b.followupDueAtMs || Number.MAX_SAFE_INTEGER);
-
-      return dueA - dueB;
-    });
-
-    allRows = filtered;
+  getPendingFollowUps(advisorId).then((rows) => {
+    allRows = Array.isArray(rows) ? rows : [];
     renderRows();
-  }, advisorId);
+  });
 }
 
 function renderRows() {
@@ -184,6 +173,23 @@ function bindButtons(rows) {
        * or the Alerts tray/count stays active.
        */
       await resolveFollowupDueAlertsForRo(roId);
+
+      const dayKey = "dexp_followup_count_day";
+      const countKey = "dexp_followup_count";
+      const today = new Date().toLocaleDateString("en-CA");
+
+      if (localStorage.getItem(dayKey) === today) {
+        const next = Math.max(0, Number(localStorage.getItem(countKey) || 0) - 1);
+        localStorage.setItem(countKey, String(next));
+
+        const counter = document.getElementById("roReminderCounter");
+        if (counter) {
+          counter.textContent = String(next);
+        }
+      }
+
+      allRows = allRows.filter((row) => row.id !== roId);
+      renderRows();
     });
   });
 }

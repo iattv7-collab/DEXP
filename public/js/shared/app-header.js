@@ -10,7 +10,7 @@ import {
   updateCurrentDeviceNotificationPreferences,
 } from "/js/services/firebase/messaging-service.js";
 
-import { watchArchivedROs } from "/js/services/firestore/ros-service.js";
+import { getDueFollowUpCount } from "/js/services/firestore/ros-service.js";
 import { MODULE_CONFIG } from "/js/config/modules.js";
 import { canAccessModule } from "/js/core/session.js";
 import {
@@ -395,33 +395,31 @@ export function renderAppHeader(options = {}) {
   }
 
   if (showFollowUpCounter && roReminderCounterButton && roReminderCounter) {
-    unsubscribeHeaderFollowUps = watchArchivedROs((archivedROs) => {
-      const now = Date.now();
-
-      const dueFollowUps = (
-        Array.isArray(archivedROs) ? archivedROs : []
-      ).filter((ro) => {
-        const followupStatus = String(ro.followupStatus || "")
-          .trim()
-          .toLowerCase();
-
-        const followupDueAtMs = Number(ro.followupDueAtMs || 0);
-
-        return (
-          followupStatus === "pending" &&
-          followupDueAtMs > 0 &&
-          followupDueAtMs <= now
-        );
-      });
-
-      const count = dueFollowUps.length;
-
-      roReminderCounter.textContent = String(count);
-
-      roReminderCounterButton.title =
-        count === 1 ? "1 due RO follow-up" : `${count} due RO follow-ups`;
-    }, session.uid);
+    loadFollowUpCountOnce(session.uid, roReminderCounter, roReminderCounterButton);
   }
+
+  async function loadFollowUpCountOnce(advisorId, counterEl, buttonEl) {
+  const today = new Date().toLocaleDateString("en-CA");
+  const dayKey = "dexp_followup_count_day";
+  const countKey = "dexp_followup_count";
+
+  if (localStorage.getItem(dayKey) === today) {
+    const cached = Number(localStorage.getItem(countKey) || 0);
+    counterEl.textContent = String(cached);
+    buttonEl.title = cached === 1 ? "1 due RO follow-up" : `${cached} due RO follow-ups`;
+    return;
+  }
+
+  try {
+    const count = await getDueFollowUpCount(advisorId);
+    localStorage.setItem(dayKey, today);
+    localStorage.setItem(countKey, String(count));
+    counterEl.textContent = String(count);
+    buttonEl.title = count === 1 ? "1 due RO follow-up" : `${count} due RO follow-ups`;
+  } catch (error) {
+    console.error("Follow-up count failed:", error);
+  }
+}
 
   const notificationStatusButton = document.getElementById(
     "notificationStatusButton",
