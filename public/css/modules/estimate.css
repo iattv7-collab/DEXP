@@ -6,8 +6,8 @@
   margin: 18px auto;
   padding: 28px 32px;
   background: #fff;
-  border: 1px solid #d7d7d7;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.06);
+  border: 0;
+  box-shadow: none;
   font-family: "Times New Roman", Times, serif;
   color: #111;
 }
@@ -37,6 +37,7 @@
 }
 
 .estimate-doc-meta {
+  margin-left: auto;
   text-align: right;
   font-size: 14px;
   line-height: 1.5;
@@ -254,4 +255,71 @@
   .estimate-job input {
     border: 0;
   }
+}
+
+.estimate-store {
+  font-size: 13px;
+  margin-top: 2px;
+}
+
+.estimate-prepared {
+  margin-top: 22px;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.estimate-modal {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.35);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 50;
+}
+
+.estimate-modal.hidden {
+  display: none;
+}
+
+.estimate-modal-card {
+  width: 520px;
+  max-width: 92%;
+  background: #fff;
+  padding: 16px;
+  border-radius: 8px;
+  font-family: Arial, sans-serif;
+}
+
+.estimate-modal-title {
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+
+.estimate-modal-card textarea {
+  width: 100%;
+  box-sizing: border-box;
+  font: inherit;
+  padding: 8px;
+}
+
+.estimate-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.labor-full {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  line-height: 1.3;
+}
+
+.estimate-parts td {
+  overflow: hidden;
 }

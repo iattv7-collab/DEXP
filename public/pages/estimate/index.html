@@ -7,8 +7,20 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Estimate</title>
   <link rel="stylesheet" href="/css/core/base.css" />
-  <link rel="stylesheet" href="/css/modules/estimate.css?v=20" />
+  <link rel="stylesheet" href="/css/modules/estimate.css?v=25" />
 </head>
+
+  <div id="laborModal" class="estimate-modal hidden">
+    <div class="estimate-modal-card">
+      <div class="estimate-modal-title">Labor description</div>
+      <textarea id="laborModalText" rows="6"></textarea>
+      <div class="estimate-modal-actions">
+        <button id="laborModalCancel" type="button">Cancel</button>
+        <button id="laborModalSave" type="button">Save</button>
+      </div>
+    </div>
+  </div>
+
 <body>
   <div id="appHeader"></div>
 <div id="estimateSearch" class="estimate-saved">
@@ -21,13 +33,13 @@
     <section class="estimate-doc">
       <header class="estimate-doc-head">
         <div>
-          <div id="dealerName" class="estimate-dealer">Dealer</div>
-          <div class="estimate-doc-label">Repair Estimate</div>
+          <div id="dealerName" class="estimate-dealer">Porsche West Broward</div>
+          <div class="estimate-store">123 Sample Road, Davie
+             FL 33314 · (954) 555-0100</div>
         </div>
-        <div class="estimate-doc-meta">
-          <div>Estimate <strong id="estimateNo">Draft</strong></div>
+          <div class="estimate-doc-meta">
+          <div>Estimate <strong id="estimateNo"></strong></div>
           <div>Date <strong id="estimateDate"></strong></div>
-          <div>Valid 30 days</div>
         </div>
       </header>
 
@@ -52,10 +64,6 @@
           <span>RO #</span>
           <input id="roNumber" type="text" />
         </div>
-        <div class="estimate-doc-line">
-          <span>Advisor</span>
-          <strong id="advisorName"></strong>
-        </div>
       </section>
 
       <div id="jobs"></div>
@@ -67,8 +75,12 @@
         <div><span>Grand total</span><strong id="grandTotal">$0.00</strong></div>
       </section>
 
+      <div class="estimate-prepared">
+        Prepared by Marlon Vargas<br>
+        (954) 555-0199 · marlon@dexpglobal.com
+      </div>
       <p class="estimate-legal">
-        Estimate only. Work is not approved until the customer authorizes it. Valid 30 days from the date above.
+        Estimate only. Valid 30 days from the date above.
       </p>
 
       <div class="estimate-doc-actions">
@@ -82,6 +94,6 @@
   </main>
 
   <script type="module" src="/js/core/app.js"></script>
-  <script type="module" src="/pages/estimate/estimate-page.js?v=26"></script>
+  <script type="module" src="/pages/estimate/estimate-page.js?v=39"></script>
 </body>
 </html>

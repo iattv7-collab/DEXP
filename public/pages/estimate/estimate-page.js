@@ -19,6 +19,30 @@ let estimateRevision = 1;
 let parentId = "";
 let focusPart = null;
 let dirty = false;
+let laborModalJob = null;
+
+function openLaborModal(job) {
+  laborModalJob = job;
+  const box = document.getElementById("laborModalText");
+  if (box) box.value = job.labor[0]?.description || "";
+  document.getElementById("laborModal")?.classList.remove("hidden");
+  box?.focus();
+}
+
+function closeLaborModal() {
+  laborModalJob = null;
+  document.getElementById("laborModal")?.classList.add("hidden");
+}
+
+function saveLaborModal() {
+  if (!laborModalJob) return;
+  const text = document.getElementById("laborModalText")?.value || "";
+  const current = laborModalJob.labor[0] || { description: "", hours: "", rate: "" };
+  laborModalJob.labor = [{ ...current, description: text }];
+  closeLaborModal();
+  dirty = true;
+  render();
+}
 
 window.addEventListener("dexp-session-ready", init);
 if (document.readyState !== "loading") init();
@@ -32,10 +56,12 @@ function init() {
   const session = getSession();
   document.getElementById("dealerName").textContent =
     session?.dealerName || session?.dealer?.name || session?.dealerId || "Dealer";
-  document.getElementById("advisorName").textContent =
-    session?.displayName || session?.email || "";
+  const advisorName = document.getElementById("advisorName");
+  if (advisorName) advisorName.textContent = session?.displayName || session?.email || "";
   document.getElementById("estimateDate").textContent =
     new Date().toLocaleDateString();
+  document.getElementById("estimateNo").textContent =
+    `E-${String(Date.now()).slice(-8)}`;
 
   document.getElementById("btnAddJob")?.addEventListener("click", () => addJob());
   document.getElementById("btnCancel")?.addEventListener("click", () => {
@@ -44,6 +70,8 @@ function init() {
   document.getElementById("btnSaveDraft")?.addEventListener("click", saveDraft);
   document.getElementById("btnFinalize")?.addEventListener("click", finalize);
   document.getElementById("btnPrint")?.addEventListener("click", printEstimate);
+  document.getElementById("laborModalCancel")?.addEventListener("click", closeLaborModal);
+  document.getElementById("laborModalSave")?.addEventListener("click", saveLaborModal);
   document.addEventListener("input", () => { dirty = true; });
   window.addEventListener("pagehide", () => {
     if (dirty && estimateStatus !== "finalized") saveDraft();
@@ -156,6 +184,7 @@ async function openEstimate(id) {
   document.getElementById("customerEmail").value = saved.customerEmail || "";
   document.getElementById("vin").value = saved.vin || "";
   document.getElementById("roNumber").value = saved.roNumber || "";
+  document.getElementById("estimateNo").textContent = saved.estimateNo || saved.id || "";
   jobs = Array.isArray(saved.jobs) ? saved.jobs : [];
   render();
   showMessage(estimateStatus === "finalized" ? "Opened locked estimate." : "Opened draft.");
@@ -302,6 +331,9 @@ function render() {
     card.querySelectorAll('[data-entry^="labor"]').forEach((input) => {
       input.addEventListener("input", () => updateLabor(job, card));
     });
+    card.querySelector('[data-entry="laborDescription"]')?.addEventListener("dblclick", () => {
+      openLaborModal(job);
+    });
 
     const sourceInput = card.querySelector(`#source-${job.id}`);
     card.querySelector('[data-action="source"]').addEventListener("click", () => sourceInput.click());
@@ -398,6 +430,7 @@ function readEstimate() {
     status: estimateStatus,
     revision: estimateRevision,
     parentId,
+    estimateNo: document.getElementById("estimateNo")?.textContent || "",
     customerName: document.getElementById("customerName")?.value || "",
     customerPhone: document.getElementById("customerPhone")?.value || "",
     customerEmail: document.getElementById("customerEmail")?.value || "",
@@ -470,55 +503,51 @@ function firstPartProblem() {
 
 async function printEstimate() {
   const { jsPDF } = await import("https://cdn.jsdelivr.net/npm/jspdf@2.5.2/+esm");
-  const doc = new jsPDF();
-  const data = readEstimate();
-  let y = 16;
+  const html2canvas = (await import("https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/+esm")).default;
+  const node = document.querySelector(".estimate-doc");
+  if (!node) return;
 
-  doc.setFontSize(16);
-  doc.text("Repair Estimate", 14, y);
-  y += 10;
-  doc.setFontSize(11);
-  [
-    `Customer: ${data.customerName || ""}`,
-    `Phone: ${data.customerPhone || ""}`,
-    `Email: ${data.customerEmail || ""}`,
-    `VIN: ${data.vin || ""}`,
-    `RO: ${data.roNumber || ""}`,
-  ].forEach((line) => {
-    doc.text(line, 14, y);
-    y += 6;
+  node.querySelectorAll('[data-entry="laborDescription"]').forEach((input) => {
+    const full = document.createElement("div");
+    full.className = "labor-full";
+    full.textContent = input.value || "";
+    input.replaceWith(full);
   });
+  await new Promise((resolve) => requestAnimationFrame(resolve));
 
-  (data.jobs || []).forEach((job) => {
-    y += 4;
-    doc.setFontSize(12);
-    doc.text(job.title || "Job", 14, y);
-    y += 6;
-    doc.setFontSize(10);
-    (job.parts || []).forEach((part) => {
-      if (!String(part.partNumber || "").trim()) return;
-      const amount = Number(part.qty || 0) * Number(part.unitPrice || 0);
-      doc.text(`${part.partNumber}  ${part.description || ""}  ${part.qty} x ${part.unitPrice}  ${money(amount)}`, 14, y);
-      y += 5;
-    });
-    (job.labor || []).forEach((row) => {
-      const amount = Number(row.hours || 0) * Number(row.rate || 0);
-      doc.text(`Labor: ${row.description || ""}  ${row.hours} x ${row.rate}  ${money(amount)}`, 14, y);
-      y += 5;
-    });
-  });
+  const hidden = node.querySelectorAll(".estimate-doc-actions, .estimate-source-btn, .estimate-plus, .estimate-add-job, #estimateMessage, button");
+  hidden.forEach((el) => { el.dataset.was = el.style.display; el.style.display = "none"; });
 
-  y += 6;
-  doc.setFontSize(12);
-  doc.text(`Total ${money(data.grandTotal)}`, 14, y);
+  const canvas = await html2canvas(node, { scale: 2, backgroundColor: "#ffffff" });
+  hidden.forEach((el) => { el.style.display = el.dataset.was || ""; });
+
+  const doc = new jsPDF("p", "pt", "letter");
+  const pageWidth = doc.internal.pageSize.getWidth();
+  const pageHeight = doc.internal.pageSize.getHeight();
+  const imgWidth = pageWidth - 40;
+  const imgHeight = canvas.height * imgWidth / canvas.width;
+  const img = canvas.toDataURL("image/png");
+
+  let left = imgHeight;
+  let position = 20;
+  doc.addImage(img, "PNG", 20, position, imgWidth, imgHeight);
+  left -= pageHeight;
+  while (left > 0) {
+    position = left - imgHeight + 20;
+    doc.addPage();
+    doc.addImage(img, "PNG", 20, position, imgWidth, imgHeight);
+    left -= pageHeight;
+  }
 
   const blob = doc.output("blob");
   const file = new File([blob], "estimate.pdf", { type: "application/pdf" });
-  if (navigator.share && navigator.canShare?.({ files: [file] })) {
+  const isPhone = /Android|iPhone|iPad/i.test(navigator.userAgent);
+  if (isPhone && navigator.share && navigator.canShare?.({ files: [file] })) {
     await navigator.share({ files: [file], title: "Estimate" });
     return;
   }
   doc.save("estimate.pdf");
+  render();
 }
 
 function showMessage(text) {

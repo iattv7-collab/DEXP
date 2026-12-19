@@ -38,6 +38,7 @@ export async function saveEstimateDraft(estimate = {}) {
     customerEmail: estimate.customerEmail || "",
     vin: estimate.vin || "",
     roNumber: estimate.roNumber || "",
+    estimateNo: estimate.estimateNo || "",
     advisorId: session.uid || "",
     advisorName: session.displayName || session.email || "",
     jobs: estimate.jobs || [],
