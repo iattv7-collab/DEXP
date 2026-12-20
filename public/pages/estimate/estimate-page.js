@@ -350,7 +350,7 @@ function render() {
         </tbody>
       </table>
 
-      <table class="estimate-parts">
+      <table class="estimate-parts estimate-labor">
         <colgroup>
           <col class="c1"><col class="c2"><col class="c3"><col class="c4"><col class="c5"><col class="c6">
         </colgroup>
@@ -359,16 +359,16 @@ function render() {
             <th colspan="2">Labor</th>
             <th class="num col-hours">Hours</th>
             <th class="num col-rate">Rate</th>
-            <th class="num">Amount</th>
+             <th class="num col-amount">Amount</th>
             <th></th>
           </tr>
         </thead>
         <tbody>
           <tr>
-            <td colspan="2"><input data-entry="laborDescription" type="text" placeholder="Labor" value="${escapeHtml(labor.description)}" /></td>
+            <td colspan="2"><input data-entry="laborDescription"type="text" placeholder="Labor" value="${escapeHtml(labor.description)}" /></td>
             <td class="num col-hours"><input data-entry="laborHours" type="number" min="0" step="0.1" placeholder="Hours" value="${labor.hours}" /></td>
             <td class="num col-rate"><input data-entry="laborRate" type="number" min="0" step="0.01" placeholder="Rate" value="${labor.rate}" /></td>
-            <td class="num" data-labor-amount>${money(Number(labor.hours || 0) * Number(labor.rate || 0))}</td>
+            <td class="num col-amount" data-labor-amount>${money(Number(labor.hours || 0) * Number(labor.rate || 0))}</td>
             <td></td>
           </tr>
         </tbody>
@@ -437,7 +437,7 @@ function renderParts(job) {
         <td><input data-job-id="${job.id}" data-part-index="${index}" data-part-field="description" type="text" placeholder="Description" value="${escapeHtml(part.description)}" /></td>
         <td class="num"><input data-job-id="${job.id}" data-part-index="${index}" data-part-field="qty" type="number" min="0" step="1" placeholder="Qty" value="${part.qty}" /></td>
         <td class="num"><input data-job-id="${job.id}" data-part-index="${index}" data-part-field="unitPrice" type="number" min="0" step="0.01" placeholder="Unit" value="${part.unitPrice}" /></td>
-        <td class="num" data-part-amount="${index}">${amount ? money(amount) : ""}</td>
+        <td class="num col-amount" data-part-amount="${index}">${amount ? money(amount) : ""}</td>
         <td>${job.parts.length > 1 ? `<button type="button" data-remove-part="${index}">x</button>` : ""}</td>
       </tr>
     `;

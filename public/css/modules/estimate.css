@@ -329,7 +329,6 @@
   overflow: hidden;
 }
 
-public/css/modules/estimate.css
 .estimate-doc.is-preview input,
 .estimate-doc.is-preview textarea {
   pointer-events: none;
@@ -372,10 +371,23 @@ public/css/modules/estimate.css
   }
 }
 
+.estimate-parts .col-amount {
+  text-align: right;
+}
+
 .estimate-doc.is-preview.hide-part-numbers .estimate-parts col.c1 {
   width: 0;
 }
 
 .estimate-doc.is-preview.hide-part-numbers .estimate-parts col.c2 {
   width: 52%;
+}
+
+.estimate-doc.is-preview.hide-labor-detail .estimate-labor col.c3,
+.estimate-doc.is-preview.hide-labor-detail .estimate-labor col.c4 {
+  width: 0;
+}
+
+.estimate-doc.is-preview.hide-labor-detail .estimate-labor col.c2 {
+  width: 62%;
 }
