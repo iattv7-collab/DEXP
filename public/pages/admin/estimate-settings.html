@@ -10,6 +10,7 @@ public/pages/admin/estimate-settings.html
   <style>
     .estimate-settings-card { max-width: 640px; }
     .estimate-settings-card label { display: block; margin-bottom: 16px; font-weight: 500; }
+    .estimate-settings-card input[type="text"],
     .estimate-settings-card input[type="number"],
     .estimate-settings-card textarea {
       width: 100%;
@@ -34,6 +35,16 @@ public/pages/admin/estimate-settings.html
       <p id="msg" class="tool-message"></p>
 
       <section class="tool-card estimate-settings-card">
+        <label>
+          Dealer address
+          <input id="dealerAddress" type="text" placeholder="123 Sample Road, Davie FL 33314" />
+        </label>
+
+        <label>
+          Dealer phone
+          <input id="dealerPhone" type="text" placeholder="(954) 555-0100" />
+        </label>
+
         <label>
           Validity days
           <input id="validityDays" type="number" min="1" step="1" value="30" />

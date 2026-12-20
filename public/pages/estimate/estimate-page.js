@@ -24,7 +24,9 @@ let dirty = false;
 let laborModalJob = null;
 let previewMode = false;
 let originalAdvisorName = "";
-let dealerSettings = { validityDays: 30, warrantyStatement: "", legalFooter: "" };
+let dealerSettings = { validityDays: 30, warrantyStatement: "", legalFooter: "", address: "", phone: "" };
+let showPartNumbers = true;
+let showLaborDetail = true;
 
 function openLaborModal(job) {
     laborModalJob = job;
@@ -75,6 +77,16 @@ async function init() {
     document.getElementById("btnSaveDraft")?.addEventListener("click", saveDraft);
     document.getElementById("btnPreview")?.addEventListener("click", togglePreview);
     document.getElementById("btnPrint")?.addEventListener("click", printEstimate);
+    document.getElementById("showPartNumbers")?.addEventListener("change", (event) => {
+        showPartNumbers = event.target.checked;
+        applyDisplayOptions();
+        dirty = true;
+    });
+    document.getElementById("showLaborDetail")?.addEventListener("change", (event) => {
+        showLaborDetail = event.target.checked;
+        applyDisplayOptions();
+        dirty = true;
+    });
     await loadDealerSettings();
     paintLegal();
     document.getElementById("laborModalCancel")?.addEventListener("click", closeLaborModal);
@@ -108,7 +120,9 @@ async function loadDealerSettings() {
     validityDays: Math.max(1, Number(data.estimateValidityDays || 30)),
     warrantyStatement: data.estimateWarrantyStatement || "",
     legalFooter: data.estimateLegalFooter ||
-      "This is an estimate only, not a repair order or invoice. Prices and parts may change. Any warranty information is general and available on request. Full warranty terms and limitations appear only on the final invoice.",
+      "This is an estimate only, not a repair order or invoice. Valid for the period shown. Full warranty terms appear on the final invoice.",
+    address: data.estimateDealerAddress || "",
+    phone: data.estimateDealerPhone || "",
   };
 }
 
@@ -122,6 +136,11 @@ function paintLegal() {
   }
   const prepared = document.getElementById("preparedBy");
   if (prepared) prepared.textContent = originalAdvisorName || getSession()?.displayName || getSession()?.email || "";
+  const store = document.getElementById("dealerStore");
+  if (store) {
+    const parts = [dealerSettings.address, dealerSettings.phone].filter(Boolean);
+    store.textContent = parts.join(" · ");
+  }
 }
 
 function togglePreview() {
@@ -130,6 +149,13 @@ function togglePreview() {
   const btn = document.getElementById("btnPreview");
   if (btn) btn.textContent = previewMode ? "Edit" : "Preview";
   showMessage(previewMode ? "Preview — this is how the PDF looks." : "Editing.");
+}
+
+function applyDisplayOptions() {
+  const doc = document.querySelector(".estimate-doc");
+  if (!doc) return;
+  doc.classList.toggle("hide-part-numbers", !showPartNumbers);
+  doc.classList.toggle("hide-labor-detail", !showLaborDetail);
 }
 
 async function lookupRO() {
@@ -227,6 +253,13 @@ async function openEstimate(id) {
     document.getElementById("estimateNo").textContent = saved.estimateNo || saved.id || "";
     jobs = Array.isArray(saved.jobs) ? saved.jobs : [];
     originalAdvisorName = saved.advisorName || "";
+    showPartNumbers = saved.showPartNumbers !== false;
+    showLaborDetail = saved.showLaborDetail !== false;
+    const partBox = document.getElementById("showPartNumbers");
+    const laborBox = document.getElementById("showLaborDetail");
+    if (partBox) partBox.checked = showPartNumbers;
+    if (laborBox) laborBox.checked = showLaborDetail;
+    applyDisplayOptions();
     paintLegal();
     render();
     showMessage(`Opened. Revision ${estimateRevision}.`);
@@ -299,7 +332,7 @@ function render() {
         </colgroup>
         <thead>
           <tr>
-            <th>Part</th>
+            <th class="col-part">Part</th>
             <th>Description</th>
             <th class="num">Qty</th>
             <th class="num">Unit</th>
@@ -324,8 +357,8 @@ function render() {
         <thead>
           <tr>
             <th colspan="2">Labor</th>
-            <th class="num">Hours</th>
-            <th class="num">Rate</th>
+            <th class="num col-hours">Hours</th>
+            <th class="num col-rate">Rate</th>
             <th class="num">Amount</th>
             <th></th>
           </tr>
@@ -333,8 +366,8 @@ function render() {
         <tbody>
           <tr>
             <td colspan="2"><input data-entry="laborDescription" type="text" placeholder="Labor" value="${escapeHtml(labor.description)}" /></td>
-            <td class="num"><input data-entry="laborHours" type="number" min="0" step="0.1" placeholder="Hours" value="${labor.hours}" /></td>
-            <td class="num"><input data-entry="laborRate" type="number" min="0" step="0.01" placeholder="Rate" value="${labor.rate}" /></td>
+            <td class="num col-hours"><input data-entry="laborHours" type="number" min="0" step="0.1" placeholder="Hours" value="${labor.hours}" /></td>
+            <td class="num col-rate"><input data-entry="laborRate" type="number" min="0" step="0.01" placeholder="Rate" value="${labor.rate}" /></td>
             <td class="num" data-labor-amount>${money(Number(labor.hours || 0) * Number(labor.rate || 0))}</td>
             <td></td>
           </tr>
@@ -384,6 +417,7 @@ function render() {
         jobsEl.appendChild(card);
     });
     paintTotals();
+    applyDisplayOptions();
 
     if (focusPart) {
         const target = jobsEl.querySelector(
@@ -399,7 +433,7 @@ function renderParts(job) {
         const amount = Number(part.qty || 0) * Number(part.unitPrice || 0);
         return `
       <tr>
-        <td><input data-job-id="${job.id}" data-part-index="${index}" data-part-field="partNumber" type="text" placeholder="Part #" value="${escapeHtml(part.partNumber)}" /></td>
+        <td class="col-part"><input data-job-id="${job.id}" data-part-index="${index}" data-part-field="partNumber" type="text" placeholder="Part #" value="${escapeHtml(part.partNumber)}" /></td>
         <td><input data-job-id="${job.id}" data-part-index="${index}" data-part-field="description" type="text" placeholder="Description" value="${escapeHtml(part.description)}" /></td>
         <td class="num"><input data-job-id="${job.id}" data-part-index="${index}" data-part-field="qty" type="number" min="0" step="1" placeholder="Qty" value="${part.qty}" /></td>
         <td class="num"><input data-job-id="${job.id}" data-part-index="${index}" data-part-field="unitPrice" type="number" min="0" step="0.01" placeholder="Unit" value="${part.unitPrice}" /></td>
@@ -478,6 +512,8 @@ function readEstimate() {
         customerEmail: document.getElementById("customerEmail")?.value || "",
         vin: document.getElementById("vin")?.value || "",
         roNumber: document.getElementById("roNumber")?.value || "",
+        showPartNumbers,
+        showLaborDetail,
         jobs,
         subtotal: sub,
         grandTotal: sub,

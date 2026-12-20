@@ -23,6 +23,8 @@ document.addEventListener("DOMContentLoaded", async () => {
   const snap = await getDoc(settingsRef);
   const data = snap.data() || {};
 
+  $("dealerAddress").value = data.estimateDealerAddress || "";
+  $("dealerPhone").value = data.estimateDealerPhone || "";
   $("validityDays").value = Number(data.estimateValidityDays || 30);
   $("warrantyStatement").value = data.estimateWarrantyStatement || "";
   $("legalFooter").value = data.estimateLegalFooter || DEFAULT_LEGAL;
@@ -32,6 +34,8 @@ document.addEventListener("DOMContentLoaded", async () => {
     await setDoc(
       settingsRef,
       {
+        estimateDealerAddress: $("dealerAddress").value.trim(),
+        estimateDealerPhone: $("dealerPhone").value.trim(),
         estimateValidityDays: days,
         estimateWarrantyStatement: $("warrantyStatement").value.trim(),
         estimateLegalFooter: $("legalFooter").value.trim() || DEFAULT_LEGAL,

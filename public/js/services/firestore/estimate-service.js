@@ -52,6 +52,8 @@ export async function saveEstimateDraft(estimate = {}) {
     advisorId: before?.advisorId || session.uid || "",
     advisorName: before?.advisorName || session.displayName || session.email || "",
     jobs: estimate.jobs || [],
+    showPartNumbers: estimate.showPartNumbers !== false,
+    showLaborDetail: estimate.showLaborDetail !== false,
     subtotal: Number(estimate.subtotal || 0),
     grandTotal: Number(estimate.grandTotal || 0),
     validityDays,
