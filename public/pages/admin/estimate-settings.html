@@ -1,0 +1,61 @@
+public/pages/admin/estimate-settings.html
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Estimate Settings</title>
+  <link rel="stylesheet" href="/css/core/reset.css" />
+  <link rel="stylesheet" href="/css/core/base.css" />
+  <style>
+    .estimate-settings-card { max-width: 640px; }
+    .estimate-settings-card label { display: block; margin-bottom: 16px; font-weight: 500; }
+    .estimate-settings-card input[type="number"],
+    .estimate-settings-card textarea {
+      width: 100%;
+      margin-top: 4px;
+      padding: 8px;
+      font-size: 15px;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+      box-sizing: border-box;
+      font-family: inherit;
+    }
+    .estimate-settings-card textarea { min-height: 90px; }
+    .help-text { font-size: 13px; color: #555; margin-top: -8px; margin-bottom: 16px; }
+  </style>
+</head>
+<body>
+  <div id="appHeader"></div>
+  <main class="page-shell">
+    <section class="page-section">
+      <h2>Estimate Settings</h2>
+      <p class="tool-help">Validity, warranty statement, and legal footer for estimates.</p>
+      <p id="msg" class="tool-message"></p>
+
+      <section class="tool-card estimate-settings-card">
+        <label>
+          Validity days
+          <input id="validityDays" type="number" min="1" step="1" value="30" />
+        </label>
+        <div class="help-text">Default 30. Shown as “Valid until” on every saved estimate.</div>
+
+        <label>
+          Optional warranty statement
+          <textarea id="warrantyStatement" placeholder="Example: Parts and labor carry a 1 year / 12,000 mile warranty when purchased from us."></textarea>
+        </label>
+        <div class="help-text">Leave blank to hide. Appears under the legal footer when filled in.</div>
+
+        <label>
+          Legal footer
+          <textarea id="legalFooter"></textarea>
+        </label>
+        <div class="help-text">Shown on every estimate. Clear that this is an estimate, not a repair order.</div>
+
+        <button type="button" id="saveBtn">Save</button>
+      </section>
+    </section>
+  </main>
+  <script type="module" src="/pages/admin/estimate-settings.js"></script>
+</body>
+</html>

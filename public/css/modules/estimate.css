@@ -323,3 +323,19 @@
 .estimate-parts td {
   overflow: hidden;
 }
+
+public/css/modules/estimate.css
+.estimate-doc.is-preview input,
+.estimate-doc.is-preview textarea {
+  pointer-events: none;
+  border-bottom-color: transparent !important;
+  background: transparent;
+}
+
+.estimate-doc.is-preview .estimate-source-btn,
+.estimate-doc.is-preview .estimate-plus,
+.estimate-doc.is-preview .estimate-add-job,
+.estimate-doc.is-preview [data-remove-part],
+.estimate-doc.is-preview [data-action="remove"] {
+  display: none !important;
+}

@@ -76,24 +76,22 @@
       </section>
 
       <div class="estimate-prepared">
-        Prepared by Marlon Vargas<br>
-        (954) 555-0199 · marlon@dexpglobal.com
+        Prepared by <span id="preparedBy"></span>
       </div>
-      <p class="estimate-legal">
-        Estimate only. Valid 30 days from the date above.
-      </p>
+      <p id="estimateLegal" class="estimate-legal"></p>
+      <p id="estimateWarranty" class="estimate-legal" style="display:none;"></p>
 
       <div class="estimate-doc-actions">
         <button id="btnCancel" type="button">Cancel</button>
-        <button id="btnSaveDraft" type="button">Save Draft</button>
-        <button id="btnFinalize" type="button">Finalize</button>
-        <button id="btnPrint" type="button">Print</button>
+        <button id="btnSaveDraft" type="button">Save</button>
+        <button id="btnPreview" type="button">Preview</button>
+        <button id="btnPrint" type="button">Share PDF</button>
       </div>
       <div id="estimateMessage" class="page-message"></div>
     </section>
   </main>
 
   <script type="module" src="/js/core/app.js"></script>
-  <script type="module" src="/pages/estimate/estimate-page.js?v=39"></script>
+  <script type="module" src="/pages/estimate/estimate-page.js?v=40"></script>
 </body>
 </html>

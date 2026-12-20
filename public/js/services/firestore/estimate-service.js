@@ -14,19 +14,29 @@ import { db } from "/js/services/firebase/firestore.js";
 import { getSession } from "/js/core/session.js";
 
 const COLLECTION = "estimates";
-const VALID_DAYS = 30;
 
 export async function saveEstimateDraft(estimate = {}) {
   const session = getSession();
   if (!session?.dealerId) throw new Error("Missing dealer session.");
+
+  const dealerSnap = await getDoc(doc(db, "dealers", session.dealerId));
+  const dealer = dealerSnap.data() || {};
+  const validityDays = Math.max(1, Number(dealer.estimateValidityDays || 30));
 
   const id = estimate.id || `est-${Date.now()}`;
   const ref = doc(db, COLLECTION, id);
   const existing = await getDoc(ref);
   const before = existing.exists() ? existing.data() : null;
 
-  if (before?.status === "finalized") {
-    throw new Error("LOCKED");
+  const now = Date.now();
+  const revision = before ? Number(before.revision || 1) + 1 : 1;
+
+  if (before) {
+    const revRef = doc(db, COLLECTION, id, "revisions", String(before.revision || 1));
+    await setDoc(revRef, {
+      ...before,
+      savedAtMs: now,
+    });
   }
 
   const data = {
@@ -39,48 +49,17 @@ export async function saveEstimateDraft(estimate = {}) {
     vin: estimate.vin || "",
     roNumber: estimate.roNumber || "",
     estimateNo: estimate.estimateNo || "",
-    advisorId: session.uid || "",
-    advisorName: session.displayName || session.email || "",
+    advisorId: before?.advisorId || session.uid || "",
+    advisorName: before?.advisorName || session.displayName || session.email || "",
     jobs: estimate.jobs || [],
     subtotal: Number(estimate.subtotal || 0),
     grandTotal: Number(estimate.grandTotal || 0),
-    validityDays: VALID_DAYS,
+    validityDays,
+    validUntilMs: now + validityDays * 24 * 60 * 60 * 1000,
     parentId: estimate.parentId || "",
-    revision: Number(estimate.revision || 1),
+    revision,
     createdAt: before?.createdAt || serverTimestamp(),
     createdBy: before?.createdBy || session.uid || "",
-    updatedAt: serverTimestamp(),
-    updatedBy: session.uid || "",
-  };
-
-  await setDoc(ref, data);
-  return data;
-}
-
-export async function finalizeEstimate(estimate = {}) {
-  const session = getSession();
-  if (!session?.dealerId) throw new Error("Missing dealer session.");
-  if (!estimate.id) throw new Error("Save a draft first.");
-
-  const ref = doc(db, COLLECTION, estimate.id);
-  const existing = await getDoc(ref);
-  if (!existing.exists()) throw new Error("Save a draft first.");
-  if (existing.data()?.status === "finalized") {
-    throw new Error("This estimate is already locked.");
-  }
-
-  const now = Date.now();
-  const data = {
-    ...existing.data(),
-    ...estimate,
-    id: estimate.id,
-    dealerId: session.dealerId,
-    status: "finalized",
-    validityDays: VALID_DAYS,
-    finalizedAtMs: now,
-    validUntilMs: now + VALID_DAYS * 24 * 60 * 60 * 1000,
-    finalizedBy: session.uid || "",
-    finalizedByName: session.displayName || session.email || "",
     updatedAt: serverTimestamp(),
     updatedBy: session.uid || "",
   };
@@ -100,7 +79,7 @@ export async function listEstimates() {
   const snapshot = await getDocs(q);
   return snapshot.docs
     .map((docSnap) => docSnap.data())
-    .sort((a, b) => Number(b.finalizedAtMs || b.updatedAtMs || 0) - Number(a.finalizedAtMs || a.updatedAtMs || 0));
+    .sort((a, b) => Number(b.updatedAt?.seconds || b.validUntilMs || 0) - Number(a.updatedAt?.seconds || a.validUntilMs || 0));
 }
 
 export async function getEstimate(id) {
