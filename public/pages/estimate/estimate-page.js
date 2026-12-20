@@ -332,8 +332,8 @@ function render() {
         </colgroup>
         <thead>
           <tr>
-            <th class="col-part">Part</th>
             <th>Part Description</th>
+            <th class="col-part">Part</th>
             <th class="num">Qty</th>
             <th class="num">Unit</th>
             <th class="num">Amount</th>
@@ -367,7 +367,7 @@ function render() {
           <tr>
             <td colspan="2"><input data-entry="laborDescription"type="text" placeholder="Labor" value="${escapeHtml(labor.description)}" /></td>
             <td class="num col-hours"><input data-entry="laborHours" type="number" min="0" step="0.1" placeholder="Hours" value="${labor.hours}" /></td>
-            <td class="num col-rate"><input data-entry="laborRate" type="number" min="0" step="0.01" placeholder="Rate" value="${labor.rate}" /></td>
+            <td class="num col-rate"><input data-entry="laborRate" type="text" inputmode="decimal" placeholder="$0.00" value="${labor.rate ? money(labor.rate) : ""}" /></td>
             <td class="num col-amount" data-labor-amount>${money(Number(labor.hours || 0) * Number(labor.rate || 0))}</td>
             <td></td>
           </tr>
@@ -393,6 +393,12 @@ function render() {
 
         card.querySelectorAll("[data-part-index]").forEach((input) => {
             input.addEventListener("input", () => updatePart(job, input));
+            if (input.dataset.partField === "unitPrice") {
+                input.addEventListener("blur", () => {
+                    const n = Number(String(input.value || "").replace(/[^0-9.]/g, ""));
+                    input.value = n ? money(n) : "";
+                });
+            }
         });
         card.querySelectorAll("[data-remove-part]").forEach((button) => {
             button.addEventListener("click", () => {
@@ -405,6 +411,12 @@ function render() {
 
         card.querySelectorAll('[data-entry^="labor"]').forEach((input) => {
             input.addEventListener("input", () => updateLabor(job, card));
+            if (input.dataset.entry === "laborRate") {
+                input.addEventListener("blur", () => {
+                    const n = Number(String(input.value || "").replace(/[^0-9.]/g, ""));
+                    input.value = n ? money(n) : "";
+                });
+            }
         });
         card.querySelector('[data-entry="laborDescription"]')?.addEventListener("dblclick", () => {
             openLaborModal(job);
@@ -433,10 +445,10 @@ function renderParts(job) {
         const amount = Number(part.qty || 0) * Number(part.unitPrice || 0);
         return `
       <tr>
-        <td class="col-part"><input data-job-id="${job.id}" data-part-index="${index}" data-part-field="partNumber" type="text" placeholder="Part #" value="${escapeHtml(part.partNumber)}" /></td>
         <td><input data-job-id="${job.id}" data-part-index="${index}" data-part-field="description" type="text" placeholder="Description" value="${escapeHtml(part.description)}" /></td>
+        <td class="col-part"><input data-job-id="${job.id}" data-part-index="${index}" data-part-field="partNumber" type="text" placeholder="Part #" value="${escapeHtml(part.partNumber)}" /></td>
         <td class="num"><input data-job-id="${job.id}" data-part-index="${index}" data-part-field="qty" type="number" min="0" step="1" placeholder="Qty" value="${part.qty}" /></td>
-        <td class="num"><input data-job-id="${job.id}" data-part-index="${index}" data-part-field="unitPrice" type="number" min="0" step="0.01" placeholder="Unit" value="${part.unitPrice}" /></td>
+        <td class="num"><input data-job-id="${job.id}" data-part-index="${index}" data-part-field="unitPrice" type="text" inputmode="decimal" placeholder="$0.00" value="${part.unitPrice ? money(part.unitPrice) : ""}" /></td>
         <td class="num col-amount" data-part-amount="${index}">${amount ? money(amount) : ""}</td>
         <td>${job.parts.length > 1 ? `<button type="button" data-remove-part="${index}">x</button>` : ""}</td>
       </tr>
@@ -448,7 +460,10 @@ function updatePart(job, input) {
     const index = Number(input.dataset.partIndex);
     const part = job.parts[index];
     if (!part) return;
-    part[input.dataset.partField] = input.value;
+    const raw = input.dataset.partField === "unitPrice"
+        ? String(input.value || "").replace(/[^0-9.]/g, "")
+        : input.value;
+    part[input.dataset.partField] = raw;
     const amount = Number(part.qty || 0) * Number(part.unitPrice || 0);
     const cell = input.closest("tr")?.querySelector(`[data-part-amount="${index}"]`);
     if (cell) cell.textContent = amount ? money(amount) : "";
@@ -461,7 +476,7 @@ function updatePart(job, input) {
 function updateLabor(job, card) {
     const description = card.querySelector('[data-entry="laborDescription"]').value.trim();
     const hours = Number(card.querySelector('[data-entry="laborHours"]').value || 0);
-    const rate = Number(card.querySelector('[data-entry="laborRate"]').value || 0);
+    const rate = Number(String(card.querySelector('[data-entry="laborRate"]').value || "").replace(/[^0-9.]/g, "") || 0);
     job.labor = description || hours || rate ? [{ description, hours, rate }] : [];
     const amount = card.querySelector("[data-labor-amount]");
     if (amount) amount.textContent = money(hours * rate);

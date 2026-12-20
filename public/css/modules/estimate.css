@@ -126,24 +126,22 @@
   text-align: left;
 }
 
+.estimate-parts th.num,
+.estimate-parts td.num {
+  text-align: right;
+  white-space: nowrap;
+}
+
 .estimate-parts td {
   border-bottom: 1px solid #eee;
 }
 
-.estimate-parts .c1 { width: 18%; }
-.estimate-parts .c2 { width: 34%; }
+.estimate-parts .c1 { width: 34%; }
+.estimate-parts .c2 { width: 18%; }
 .estimate-parts .c3 { width: 12%; }
 .estimate-parts .c4 { width: 16%; }
 .estimate-parts .c5 { width: 16%; }
 .estimate-parts .c6 { width: 4%; }
-
-.estimate-parts td:nth-child(3),
-.estimate-parts th:nth-child(3) { text-align: center; }
-
-.estimate-parts td:nth-child(4),
-.estimate-parts td:nth-child(5),
-.estimate-parts th:nth-child(4),
-.estimate-parts th:nth-child(5) { text-align: right; }
 
 .estimate-job-sub,
 .estimate-doc-totals {
@@ -158,6 +156,11 @@
   background: transparent;
   font: inherit;
   color: inherit;
+}
+
+.estimate-parts td.num input {
+  width: 100%;
+  text-align: right;
 }
 
 .estimate-parts input[type="number"]::-webkit-outer-spin-button,
@@ -358,10 +361,7 @@
   gap: 6px;
 }
 
-.estimate-doc.is-preview .estimate-options,
-.estimate-doc.is-preview.hide-part-numbers .col-part,
-.estimate-doc.is-preview.hide-labor-detail .col-hours,
-.estimate-doc.is-preview.hide-labor-detail .col-rate {
+.estimate-doc.is-preview .estimate-options {
   display: none;
 }
 
@@ -371,23 +371,17 @@
   }
 }
 
-.estimate-parts .col-amount {
-  text-align: right;
+.estimate-doc.is-preview.hide-part-numbers .col-part,
+.estimate-doc.is-preview.hide-part-numbers th.col-part,
+.estimate-doc.is-preview.hide-labor-detail .col-hours,
+.estimate-doc.is-preview.hide-labor-detail .col-rate,
+.estimate-doc.is-preview.hide-labor-detail th.col-hours,
+.estimate-doc.is-preview.hide-labor-detail th.col-rate {
+  color: transparent;
 }
 
-.estimate-doc.is-preview.hide-part-numbers .estimate-parts col.c1 {
-  width: 0;
-}
-
-.estimate-doc.is-preview.hide-part-numbers .estimate-parts col.c2 {
-  width: 52%;
-}
-
-.estimate-doc.is-preview.hide-labor-detail .estimate-labor col.c3,
-.estimate-doc.is-preview.hide-labor-detail .estimate-labor col.c4 {
-  width: 0;
-}
-
-.estimate-doc.is-preview.hide-labor-detail .estimate-labor col.c2 {
-  width: 62%;
+.estimate-doc.is-preview.hide-part-numbers .col-part input::placeholder,
+.estimate-doc.is-preview.hide-labor-detail .col-hours input::placeholder,
+.estimate-doc.is-preview.hide-labor-detail .col-rate input::placeholder {
+  color: transparent;
 }
