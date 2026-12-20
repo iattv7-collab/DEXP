@@ -333,7 +333,7 @@ function render() {
         <thead>
           <tr>
             <th class="col-part">Part</th>
-            <th>Description</th>
+            <th>Part Description</th>
             <th class="num">Qty</th>
             <th class="num">Unit</th>
             <th class="num">Amount</th>
@@ -557,6 +557,8 @@ async function printEstimate() {
     const html2canvas = (await import("https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/+esm")).default;
     const node = document.querySelector(".estimate-doc");
     if (!node) return;
+    const wasPreview = node.classList.contains("is-preview");
+    if (!wasPreview) node.classList.add("is-preview");
 
     node.querySelectorAll('[data-entry="laborDescription"]').forEach((input) => {
         const full = document.createElement("div");
@@ -571,6 +573,7 @@ async function printEstimate() {
 
     const canvas = await html2canvas(node, { scale: 2, backgroundColor: "#ffffff" });
     hidden.forEach((el) => { el.style.display = el.dataset.was || ""; });
+    if (!wasPreview) node.classList.remove("is-preview");
 
     const doc = new jsPDF("p", "pt", "letter");
     const pageWidth = doc.internal.pageSize.getWidth();

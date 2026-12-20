@@ -44,8 +44,13 @@
 }
 
 .estimate-doc-block,
-.estimate-job,
 .estimate-doc-totals {
+  margin-top: 18px;
+  border-top: 1px solid #e6e6e6;
+  padding-top: 10px;
+}
+
+.estimate-job {
   margin-top: 18px;
   border-top: 1px solid #111;
   padding-top: 10px;
@@ -117,7 +122,7 @@
 }
 
 .estimate-parts th {
-  border-bottom: 1px solid #111;
+  border-bottom: 1px solid #ddd;
   text-align: left;
 }
 
@@ -338,4 +343,39 @@ public/css/modules/estimate.css
 .estimate-doc.is-preview [data-remove-part],
 .estimate-doc.is-preview [data-action="remove"] {
   display: none !important;
+}
+
+.estimate-options {
+  display: flex;
+  gap: 16px;
+  margin: 10px 0 4px;
+  font-family: Arial, sans-serif;
+  font-size: 13px;
+}
+
+.estimate-options label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.estimate-doc.is-preview .estimate-options,
+.estimate-doc.is-preview.hide-part-numbers .col-part,
+.estimate-doc.is-preview.hide-labor-detail .col-hours,
+.estimate-doc.is-preview.hide-labor-detail .col-rate {
+  display: none;
+}
+
+@media print {
+  .estimate-options {
+    display: none !important;
+  }
+}
+
+.estimate-doc.is-preview.hide-part-numbers .estimate-parts col.c1 {
+  width: 0;
+}
+
+.estimate-doc.is-preview.hide-part-numbers .estimate-parts col.c2 {
+  width: 52%;
 }
