@@ -34,7 +34,7 @@ export function initMessageFloat() {
   const isPhone = window.innerWidth < 700;
   box.style.cssText = `
     position: fixed;
-    ${isPhone ? "top: 0; left: 0; right: 0; bottom: 0; width: 100%; height: 100%; max-width: 100%; max-height: 100%; border-radius: 0;" : "bottom: 16px; right: 16px; width: 420px; max-width: 92vw; height: 70vh; max-height: 70vh; border-radius: 10px;"}
+    ${isPhone ? "top: 0; left: 0; right: 0; bottom: 0; width: 100%; height: 100%; max-width: 100%; max-height: 100%; border-radius: 0;" : "bottom: 16px; right: 16px; width: 760px; max-width: 95vw; height: 70vh; max-height: 70vh; border-radius: 10px;"}
     z-index: 10000;
     background: #fff;
     border: 1px solid #cfd6df;
@@ -42,7 +42,7 @@ export function initMessageFloat() {
     font-family: system-ui, -apple-system, sans-serif;
     font-size: 14px;
     display: flex;
-    flex-direction: column;
+    flex-direction: ${isPhone ? "column" : "row"};
     overflow: hidden;
   `;
   document.body.appendChild(box);
@@ -214,19 +214,40 @@ function render() {
     let listEl = document.getElementById("msgFloatList");
 
     if (!listHeader || !searchWrap || !listEl) {
-      box.innerHTML = `
-        <div id="msgFloatListHeader" style="padding:10px 12px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #eee;">
-          <button id="msgFloatListBack" type="button" style="border:1px solid #1E40AF;background:#1E40AF;color:#fff;cursor:pointer;font-size:13px;padding:4px 8px;border-radius:4px;">← Back</button>
+      const isPhoneNow = window.innerWidth < 700;
+      box.innerHTML = isPhoneNow ? `
+        <div id="msgFloatListHeader" style="padding:16px 16px 10px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #eee;">
+          <button id="msgFloatListBack" type="button" style="border:1px solid #1E40AF;background:#1E40AF;color:#fff;cursor:pointer;font-size:15px;padding:8px 12px;border-radius:6px;min-width:70px;">← Back</button>
           <strong>Messages</strong>
-          <div>
-            <button id="msgFloatMinBtn" type="button" style="border:1px solid #1E40AF;background:#1E40AF;color:#fff;cursor:pointer;font-size:16px;padding:2px 8px;border-radius:4px;margin-right:4px;">−</button>
-            <button id="msgFloatCloseBtn" type="button" style="border:1px solid #1E40AF;background:#1E40AF;color:#fff;cursor:pointer;font-size:16px;padding:2px 8px;border-radius:4px;">×</button>
+          <button id="msgFloatCloseBtn" type="button" style="border:1px solid #1E40AF;background:#1E40AF;color:#fff;cursor:pointer;font-size:18px;padding:6px 12px;border-radius:6px;min-width:44px;">×</button>
+        </div>
+        <div id="msgFloatSearchWrap" style="padding:10px 16px;border-bottom:1px solid #eee;">
+          <input id="msgFloatSearch" type="text" placeholder="Search people…" style="width:100%;box-sizing:border-box;padding:10px;border:1px solid #ccc;border-radius:8px;font-size:16px;" />
+        </div>
+        <div id="msgFloatList" style="flex:1 1 auto;overflow-y:auto;min-height:0;"></div>
+      ` : `
+        <div id="msgFloatLeft" style="width:280px;border-right:1px solid #eee;display:flex;flex-direction:column;min-width:0;">
+          <div id="msgFloatListHeader" style="padding:10px 12px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #eee;">
+            <strong>Messages</strong>
+            <button id="msgFloatCloseBtn" type="button" style="border:1px solid #1E40AF;background:#1E40AF;color:#fff;cursor:pointer;font-size:16px;padding:4px 10px;border-radius:4px;">×</button>
+          </div>
+          <div id="msgFloatSearchWrap" style="padding:8px 12px;border-bottom:1px solid #eee;">
+            <input id="msgFloatSearch" type="text" placeholder="Search people…" style="width:100%;box-sizing:border-box;padding:6px;border:1px solid #ccc;border-radius:6px;" />
+          </div>
+          <div id="msgFloatList" style="flex:1;overflow-y:auto;min-height:0;"></div>
+        </div>
+        <div id="msgFloatRight" style="flex:1;display:flex;flex-direction:column;min-width:0;">
+          <div id="msgFloatHeader" style="padding:10px 12px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #eee;">
+            <strong id="msgFloatName">Select a conversation</strong>
+          </div>
+          <div id="msgFloatThread" style="flex:1;overflow-y:auto;min-height:0;padding:8px 0;"></div>
+          <div id="msgFloatComposer" style="padding:10px 12px;border-top:1px solid #eee;display:none;">
+            <textarea id="msgFloatReply" placeholder="Message…" style="width:100%;box-sizing:border-box;min-height:40px;max-height:120px;padding:6px;border:1px solid #ccc;border-radius:6px;resize:none;overflow-y:auto;"></textarea>
+            <div style="margin-top:6px;text-align:right;">
+              <button id="msgFloatSend" type="button" style="background:#1E40AF;color:#fff;border:0;padding:6px 12px;border-radius:6px;cursor:pointer;">Send</button>
+            </div>
           </div>
         </div>
-        <div id="msgFloatSearchWrap" style="padding:8px 12px;border-bottom:1px solid #eee;">
-          <input id="msgFloatSearch" type="text" placeholder="Search people…" style="width:100%;box-sizing:border-box;padding:6px;border:1px solid #ccc;border-radius:6px;" />
-        </div>
-        <div id="msgFloatList" style="flex:1 1 auto;overflow-y:auto;min-height:0;max-height:calc(70vh - 120px);"></div>
       `;
       listHeader = document.getElementById("msgFloatListHeader");
       searchWrap = document.getElementById("msgFloatSearchWrap");
@@ -273,6 +294,13 @@ function render() {
         render();
       };
     });
+    return;
+  }
+
+  const isPhoneNow = window.innerWidth < 700;
+  if (!isPhoneNow && !document.getElementById("msgFloatRight")) {
+    currentThreadUid = null;
+    render();
     return;
   }
 
