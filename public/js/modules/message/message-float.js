@@ -44,6 +44,7 @@ export function initMessageFloat() {
     display: flex;
     flex-direction: ${isPhone ? "column" : "row"};
     overflow: hidden;
+    align-items: stretch;
   `;
   box.style.display = "none";
   document.body.appendChild(box);
@@ -195,10 +196,11 @@ function render() {
         const lastTime = lastMsg?.createdAtMs
           ? new Date(lastMsg.createdAtMs).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })
           : "";
+        const selected = u.uid === currentThreadUid;
         return `
-        <div data-open="${u.uid}" style="padding:10px 12px;border-top:1px solid #eee;cursor:pointer;display:flex;justify-content:space-between;align-items:center;">
+        <div data-open="${u.uid}" style="padding:10px 12px;border-top:1px solid #eee;cursor:pointer;display:flex;justify-content:space-between;align-items:center;background:${selected ? "#eef4ff" : "transparent"};">
           <div style="min-width:0;flex:1;">
-            <div style="font-weight:600;">${escapeHtml(u.displayName || u.email || "")}${u.companyId ? ` (${escapeHtml(u.companyId)})` : ""}</div>
+            <div style="font-weight:${selected ? "700" : "600"};">${escapeHtml(u.displayName || u.email || "")}${u.companyId ? ` (${escapeHtml(u.companyId)})` : ""}</div>
             ${preview ? `<div style="font-size:12px;color:#666;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${preview}</div>` : ""}
           </div>
           <div style="display:flex;flex-direction:column;align-items:flex-end;margin-left:8px;gap:4px;">
@@ -226,22 +228,22 @@ function render() {
         </div>
         <div id="msgFloatList" style="flex:1 1 auto;overflow-y:auto;min-height:0;"></div>
       ` : `
-        <div id="msgFloatLeft" style="width:280px;border-right:1px solid #eee;display:flex;flex-direction:column;min-width:0;">
-          <div id="msgFloatListHeader" style="padding:10px 12px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #eee;">
+        <div id="msgFloatLeft" style="width:280px;min-width:280px;max-width:280px;border-right:1px solid #eee;display:flex;flex-direction:column;height:100%;overflow:hidden;flex-shrink:0;">
+          <div id="msgFloatListHeader" style="padding:10px 12px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #eee;flex-shrink:0;">
             <strong>Messages</strong>
             <button id="msgFloatCloseBtn" type="button" style="border:1px solid #1E40AF;background:#1E40AF;color:#fff;cursor:pointer;font-size:16px;padding:4px 10px;border-radius:4px;">×</button>
           </div>
-          <div id="msgFloatSearchWrap" style="padding:8px 12px;border-bottom:1px solid #eee;">
+          <div id="msgFloatSearchWrap" style="padding:8px 12px;border-bottom:1px solid #eee;flex-shrink:0;">
             <input id="msgFloatSearch" type="text" placeholder="Search people…" style="width:100%;box-sizing:border-box;padding:6px;border:1px solid #ccc;border-radius:6px;" />
           </div>
           <div id="msgFloatList" style="flex:1;overflow-y:auto;min-height:0;"></div>
         </div>
-        <div id="msgFloatRight" style="flex:1;display:flex;flex-direction:column;min-width:0;">
-          <div id="msgFloatHeader" style="padding:10px 12px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #eee;">
+        <div id="msgFloatRight" style="flex:1 1 auto;display:flex;flex-direction:column;height:100%;min-width:0;overflow:hidden;">
+          <div id="msgFloatHeader" style="padding:10px 12px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #eee;flex-shrink:0;">
             <strong id="msgFloatName">Select a conversation</strong>
           </div>
           <div id="msgFloatThread" style="flex:1;overflow-y:auto;min-height:0;padding:8px 0;"></div>
-          <div id="msgFloatComposer" style="padding:10px 12px;border-top:1px solid #eee;display:none;">
+          <div id="msgFloatComposer" style="padding:10px 12px;border-top:1px solid #eee;display:none;flex-shrink:0;">
             <textarea id="msgFloatReply" placeholder="Message…" style="width:100%;box-sizing:border-box;min-height:40px;max-height:120px;padding:6px;border:1px solid #ccc;border-radius:6px;resize:none;overflow-y:auto;"></textarea>
             <div style="margin-top:6px;text-align:right;">
               <button id="msgFloatSend" type="button" style="background:#1E40AF;color:#fff;border:0;padding:6px 12px;border-radius:6px;cursor:pointer;">Send</button>
@@ -304,10 +306,13 @@ function render() {
   }
 
   const isPhoneNow = window.innerWidth < 700;
-  if (!isPhoneNow && !document.getElementById("msgFloatRight")) {
-    currentThreadUid = null;
-    render();
-    return;
+  if (!isPhoneNow) {
+    const right = document.getElementById("msgFloatRight");
+    if (!right) {
+      currentThreadUid = null;
+      render();
+      return;
+    }
   }
 
   let person = peopleList.find((u) => u.uid === currentThreadUid);
@@ -364,6 +369,9 @@ function render() {
   let composer = document.getElementById("msgFloatComposer");
 
   if (!header || !threadEl || !composer) {
+    if (!isPhoneNow) {
+      return;
+    }
     box.innerHTML = `
       <div id="msgFloatHeader" style="padding:10px 12px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #eee;gap:8px;">
         <button id="msgFloatBack" type="button" style="border:1px solid #1E40AF;background:#1E40AF;color:#fff;cursor:pointer;font-size:13px;padding:4px 8px;border-radius:4px;">← Back</button>
@@ -448,9 +456,14 @@ function render() {
     };
   }
 
-  document.getElementById("msgFloatName").textContent = displayName;
-  threadEl.innerHTML = thread || '<div style="padding:12px;color:#666;">No messages yet</div>';
-  threadEl.scrollTop = threadEl.scrollHeight;
+  const nameEl = document.getElementById("msgFloatName");
+  if (nameEl) nameEl.textContent = displayName;
+  if (threadEl) {
+    threadEl.innerHTML = thread || '<div style="padding:12px;color:#666;">No messages yet</div>';
+    threadEl.scrollTop = threadEl.scrollHeight;
+  }
+  const composerEl = document.getElementById("msgFloatComposer");
+  if (composerEl) composerEl.style.display = "block";
   const replyBox = document.getElementById("msgFloatReply");
   if (replyBox && document.activeElement !== replyBox) {
     replyBox.focus();
