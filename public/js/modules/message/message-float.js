@@ -31,19 +31,18 @@ export function initMessageFloat() {
 
   box = document.createElement("div");
   box.id = "messageFloat";
+  const isPhone = window.innerWidth < 700;
   box.style.cssText = `
     position: fixed;
-    bottom: 16px;
-    right: 16px;
+    ${isPhone ? "top: 0; left: 0; right: 0; bottom: 0; width: 100%; height: 100%; max-width: 100%; max-height: 100%; border-radius: 0;" : "bottom: 16px; right: 16px; width: 420px; max-width: 92vw; max-height: 70vh; border-radius: 10px;"}
     z-index: 10000;
-    width: 340px;
-    max-width: 92vw;
     background: #fff;
     border: 1px solid #cfd6df;
-    border-radius: 10px;
     box-shadow: 0 12px 28px rgba(0,0,0,.18);
     font-family: system-ui, -apple-system, sans-serif;
     font-size: 14px;
+    display: flex;
+    flex-direction: column;
   `;
   document.body.appendChild(box);
 
@@ -86,6 +85,14 @@ export function initMessageFloat() {
   onSnapshot(qOut, (snap) => {
     outgoing = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
     mergeAndRender();
+  });
+
+  document.addEventListener("click", (e) => {
+    const messageBtn = document.getElementById("headerMessageButton");
+    if (messageBtn && messageBtn.contains(e.target)) return;
+    if (box && box.style.display !== "none" && !box.contains(e.target)) {
+      box.style.display = "none";
+    }
   });
 }
 
@@ -166,47 +173,80 @@ function render() {
         return name.includes(searchVal);
       })
       .sort((a, b) => {
-        const aUnread = (byPerson[a.uid]?.msgs || []).filter((m) => !m.viewed).length;
-        const bUnread = (byPerson[b.uid]?.msgs || []).filter((m) => !m.viewed).length;
+        const aMsgs = byPerson[a.uid]?.msgs || [];
+        const bMsgs = byPerson[b.uid]?.msgs || [];
+        const aLast = aMsgs[0]?.createdAtMs || 0;
+        const bLast = bMsgs[0]?.createdAtMs || 0;
+        if (bLast !== aLast) return bLast - aLast;
+        const aUnread = aMsgs.filter((m) => !m.viewed).length;
+        const bUnread = bMsgs.filter((m) => !m.viewed).length;
         return bUnread - aUnread;
       });
 
     const list = filtered
       .map((u) => {
         const unread = (byPerson[u.uid]?.msgs || []).filter((m) => !m.viewed).length;
+        const lastMsg = (byPerson[u.uid]?.msgs || [])[0];
+        const preview = lastMsg ? escapeHtml(lastMsg.text || "") : "";
+        const lastTime = lastMsg?.createdAtMs
+          ? new Date(lastMsg.createdAtMs).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })
+          : "";
         return `
         <div data-open="${u.uid}" style="padding:10px 12px;border-top:1px solid #eee;cursor:pointer;display:flex;justify-content:space-between;align-items:center;">
-          <div>
+          <div style="min-width:0;flex:1;">
             <div style="font-weight:600;">${escapeHtml(u.displayName || u.email || "")}${u.companyId ? ` (${escapeHtml(u.companyId)})` : ""}</div>
-            ${unread ? `<div style="font-size:12px;color:#666;">${unread} new</div>` : ""}
+            ${preview ? `<div style="font-size:12px;color:#666;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${preview}</div>` : ""}
           </div>
-          ${unread ? `<span style="background:#c00;color:#fff;border-radius:10px;padding:1px 6px;font-size:11px;">${unread}</span>` : ""}
+          <div style="display:flex;flex-direction:column;align-items:flex-end;margin-left:8px;gap:4px;">
+            ${lastTime ? `<div style="font-size:11px;color:#999;">${lastTime}</div>` : ""}
+            ${unread ? `<span style="background:#c00;color:#fff;border-radius:10px;padding:1px 6px;font-size:11px;">${unread}</span>` : ""}
+          </div>
         </div>`;
       })
       .join("");
 
-    box.innerHTML = `
-      <div style="padding:10px 12px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #eee;">
-        <strong>Messages</strong>
-        <button id="msgFloatMinBtn" type="button" style="border:1px solid #1E40AF;background:#1E40AF;color:#fff;cursor:pointer;font-size:16px;padding:2px 8px;border-radius:4px;">−</button>
-      </div>
-      <div style="padding:8px 12px;border-bottom:1px solid #eee;">
-        <input id="msgFloatSearch" type="text" placeholder="Search people…" style="width:100%;box-sizing:border-box;padding:6px;border:1px solid #ccc;border-radius:6px;" />
-      </div>
-      <div style="max-height:320px;overflow:auto;">${list || '<div style="padding:12px;color:#666;">No people</div>'}</div>
-    `;
+    let listHeader = document.getElementById("msgFloatListHeader");
+    let searchWrap = document.getElementById("msgFloatSearchWrap");
+    let listEl = document.getElementById("msgFloatList");
 
-    document.getElementById("msgFloatMinBtn").onclick = () => {
-      minimized = true;
-      localStorage.setItem("dexp_msg_minimized", "1");
-      render();
-    };
+    if (!listHeader || !searchWrap || !listEl) {
+      box.innerHTML = `
+        <div id="msgFloatListHeader" style="padding:10px 12px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #eee;">
+          <strong>Messages</strong>
+          <div>
+            <button id="msgFloatMinBtn" type="button" style="border:1px solid #1E40AF;background:#1E40AF;color:#fff;cursor:pointer;font-size:16px;padding:2px 8px;border-radius:4px;margin-right:4px;">−</button>
+            <button id="msgFloatCloseBtn" type="button" style="border:1px solid #1E40AF;background:#1E40AF;color:#fff;cursor:pointer;font-size:16px;padding:2px 8px;border-radius:4px;">×</button>
+          </div>
+        </div>
+        <div id="msgFloatSearchWrap" style="padding:8px 12px;border-bottom:1px solid #eee;">
+          <input id="msgFloatSearch" type="text" placeholder="Search people…" style="width:100%;box-sizing:border-box;padding:6px;border:1px solid #ccc;border-radius:6px;" />
+        </div>
+        <div id="msgFloatList" style="flex:1;overflow:auto;min-height:0;"></div>
+      `;
+      listHeader = document.getElementById("msgFloatListHeader");
+      searchWrap = document.getElementById("msgFloatSearchWrap");
+      listEl = document.getElementById("msgFloatList");
+
+      document.getElementById("msgFloatMinBtn").onclick = () => {
+        minimized = true;
+        localStorage.setItem("dexp_msg_minimized", "1");
+        render();
+      };
+      document.getElementById("msgFloatCloseBtn").onclick = () => {
+        box.style.display = "none";
+      };
+      const searchInput = document.getElementById("msgFloatSearch");
+      searchInput.oninput = () => render();
+    }
+
+    listEl.innerHTML = list || '<div style="padding:12px;color:#666;">No people</div>';
+
     const searchInput = document.getElementById("msgFloatSearch");
-    searchInput.value = searchVal;
-    searchInput.focus();
-    searchInput.setSelectionRange(searchVal.length, searchVal.length);
-    searchInput.oninput = () => render();
-    box.querySelectorAll("[data-open]").forEach((row) => {
+    if (searchInput && document.activeElement !== searchInput) {
+      searchInput.value = searchVal;
+    }
+
+    listEl.querySelectorAll("[data-open]").forEach((row) => {
       row.onclick = async () => {
         currentThreadUid = row.dataset.open;
         const unread = byPerson[currentThreadUid]?.msgs || [];
@@ -223,100 +263,149 @@ function render() {
     return;
   }
 
-  const person = peopleList.find((u) => u.uid === currentThreadUid) || byPerson[currentThreadUid];
+  let person = peopleList.find((u) => u.uid === currentThreadUid);
+  if (!person && byPerson[currentThreadUid]) {
+    person = byPerson[currentThreadUid];
+  }
   if (!person) {
-    currentThreadUid = null;
-    render();
-    return;
+    person = { uid: currentThreadUid, displayName: "Someone", name: "Someone" };
   }
 
   const threadMsgs = byPerson[currentThreadUid]?.msgs || [];
+  let lastDateKey = "";
   const thread = threadMsgs
     .slice()
     .reverse()
     .map((m) => {
       const mine = m.fromUid === session.uid;
-      const when = m.createdAtMs
-        ? new Date(m.createdAtMs).toLocaleString([], {
-            month: "short",
-            day: "numeric",
+      const d = m.createdAtMs ? new Date(m.createdAtMs) : null;
+      const dateKey = d ? d.toDateString() : "";
+      const when = d
+        ? d.toLocaleTimeString([], {
             hour: "numeric",
             minute: "2-digit",
           })
         : "";
+      let sep = "";
+      if (dateKey && dateKey !== lastDateKey) {
+        lastDateKey = dateKey;
+        const today = new Date().toDateString();
+        const yesterday = new Date(Date.now() - 86400000).toDateString();
+        const label =
+          dateKey === today
+            ? "Today"
+            : dateKey === yesterday
+            ? "Yesterday"
+            : d.toLocaleDateString([], { month: "short", day: "numeric" });
+        sep = `<div style="text-align:center;font-size:12px;color:#666;margin:8px 0;">${label}</div>`;
+      }
       return `
-      <div style="border-top:1px solid #eee;padding:8px 12px;background:${mine ? "#eef4ff" : "#d6e4ff"};">
-        <div style="font-size:12px;color:#666;margin-bottom:2px;">${escapeHtml(m.fromName || "")}${m.tag ? ` · tag ${m.tag}` : ""}${when ? ` · ${when}` : ""}</div>
-        <div>${escapeHtml(m.text || "")}</div>
+      ${sep}
+      <div style="display:flex;justify-content:${mine ? "flex-end" : "flex-start"};padding:4px 12px;">
+        <div style="max-width:75%;padding:8px 12px;border-radius:18px;background:${mine ? "#1E40AF" : "#e5e7eb"};color:${mine ? "#fff" : "#111"};">
+          <div>${escapeHtml(m.text || "")}</div>
+          ${when ? `<div style="font-size:11px;opacity:0.7;margin-top:2px;text-align:${mine ? "right" : "left"};">${when}</div>` : ""}
+        </div>
       </div>`;
     })
     .join("");
 
   const displayName = person.displayName || person.name || person.email || "Someone";
 
-  box.innerHTML = `
-    <div style="padding:10px 12px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #eee;gap:8px;">
-      <button id="msgFloatBack" type="button" style="border:1px solid #1E40AF;background:#1E40AF;color:#fff;cursor:pointer;font-size:13px;padding:4px 8px;border-radius:4px;">← Back</button>
-      <strong style="flex:1;text-align:center;">${escapeHtml(displayName)}</strong>
-      <button id="msgFloatMinBtn" type="button" style="border:1px solid #1E40AF;background:#1E40AF;color:#fff;cursor:pointer;font-size:16px;padding:2px 8px;border-radius:4px;">−</button>
-    </div>
-    <div style="max-height:280px;overflow:auto;">${thread || '<div style="padding:12px;color:#666;">No messages yet</div>'}</div>
-    <div style="padding:10px 12px;border-top:1px solid #eee;">
-      <textarea id="msgFloatReply" placeholder="Message…" style="width:100%;box-sizing:border-box;min-height:50px;padding:6px;border:1px solid #ccc;border-radius:6px;"></textarea>
-      <div style="margin-top:6px;text-align:right;">
-        <button id="msgFloatSend" type="button" style="background:#1E40AF;color:#fff;border:0;padding:6px 12px;border-radius:6px;cursor:pointer;">Send</button>
+  let header = document.getElementById("msgFloatHeader");
+  let threadEl = document.getElementById("msgFloatThread");
+  let composer = document.getElementById("msgFloatComposer");
+
+  if (!header || !threadEl || !composer) {
+    box.innerHTML = `
+      <div id="msgFloatHeader" style="padding:10px 12px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #eee;gap:8px;">
+        <button id="msgFloatBack" type="button" style="border:1px solid #1E40AF;background:#1E40AF;color:#fff;cursor:pointer;font-size:13px;padding:4px 8px;border-radius:4px;">← Back</button>
+        <strong id="msgFloatName" style="flex:1;text-align:center;"></strong>
+        <div>
+          <button id="msgFloatMinBtn" type="button" style="border:1px solid #1E40AF;background:#1E40AF;color:#fff;cursor:pointer;font-size:16px;padding:2px 8px;border-radius:4px;margin-right:4px;">−</button>
+          <button id="msgFloatCloseBtn" type="button" style="border:1px solid #1E40AF;background:#1E40AF;color:#fff;cursor:pointer;font-size:16px;padding:2px 8px;border-radius:4px;">×</button>
+        </div>
       </div>
-    </div>
-  `;
+      <div id="msgFloatThread" style="flex:1;overflow:auto;min-height:0;"></div>
+      <div id="msgFloatComposer" style="padding:10px 12px;border-top:1px solid #eee;">
+        <textarea id="msgFloatReply" placeholder="Message…" style="width:100%;box-sizing:border-box;min-height:40px;max-height:120px;padding:6px;border:1px solid #ccc;border-radius:6px;resize:none;overflow-y:auto;"></textarea>
+        <div style="margin-top:6px;text-align:right;">
+          <button id="msgFloatSend" type="button" style="background:#1E40AF;color:#fff;border:0;padding:6px 12px;border-radius:6px;cursor:pointer;">Send</button>
+        </div>
+      </div>
+    `;
+    header = document.getElementById("msgFloatHeader");
+    threadEl = document.getElementById("msgFloatThread");
+    composer = document.getElementById("msgFloatComposer");
 
-  const threadEl = box.querySelector("div[style*='max-height']");
-  if (threadEl) threadEl.scrollTop = threadEl.scrollHeight;
+    document.getElementById("msgFloatBack").onclick = () => {
+      currentThreadUid = null;
+      render();
+    };
+    document.getElementById("msgFloatMinBtn").onclick = () => {
+      minimized = true;
+      localStorage.setItem("dexp_msg_minimized", "1");
+      render();
+    };
+    document.getElementById("msgFloatCloseBtn").onclick = () => {
+      box.style.display = "none";
+    };
+    const replyBox = document.getElementById("msgFloatReply");
+    replyBox.addEventListener("input", () => {
+      replyBox.style.height = "auto";
+      replyBox.style.height = Math.min(replyBox.scrollHeight, 120) + "px";
+    });
+    replyBox.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        document.getElementById("msgFloatSend").click();
+      }
+    });
+    document.getElementById("msgFloatSend").onclick = async () => {
+      const text = document.getElementById("msgFloatReply").value.trim();
+      if (!text) return;
+      const session = getSession();
+      const messageRef = doc(collection(db, "messages"));
+      const toName = displayName;
+      try {
+        await setDoc(messageRef, {
+          id: messageRef.id,
+          dealerId: session.dealerId,
+          fromUid: session.uid,
+          fromName: session.displayName || session.email || "",
+          toUid: currentThreadUid,
+          toName,
+          text,
+          tag: "",
+          roId: "",
+          roNumber: "",
+          createdAtMs: Date.now(),
+          createdAt: serverTimestamp(),
+          resolved: false,
+        });
+        await createNotificationRequest({
+          targetType: NOTIFICATION_TARGET_TYPE.USER,
+          targetUserId: currentThreadUid,
+          module: "message",
+          eventType: "internal_message",
+          title: `Message from ${session.displayName || session.email || "someone"}`,
+          message: text,
+          data: { messageId: messageRef.id },
+        });
+        document.getElementById("msgFloatReply").value = "";
+      } catch (err) {
+        console.error(err);
+      }
+    };
+  }
 
-  document.getElementById("msgFloatBack").onclick = () => {
-    currentThreadUid = null;
-    render();
-  };
-  document.getElementById("msgFloatMinBtn").onclick = () => {
-    minimized = true;
-    localStorage.setItem("dexp_msg_minimized", "1");
-    render();
-  };
-  document.getElementById("msgFloatSend").onclick = async () => {
-    const text = document.getElementById("msgFloatReply").value.trim();
-    if (!text) return;
-    const session = getSession();
-    const messageRef = doc(collection(db, "messages"));
-    const toName = displayName;
-    try {
-      await setDoc(messageRef, {
-        id: messageRef.id,
-        dealerId: session.dealerId,
-        fromUid: session.uid,
-        fromName: session.displayName || session.email || "",
-        toUid: currentThreadUid,
-        toName,
-        text,
-        tag: "",
-        roId: "",
-        roNumber: "",
-        createdAtMs: Date.now(),
-        createdAt: serverTimestamp(),
-        resolved: false,
-      });
-      await createNotificationRequest({
-        targetType: NOTIFICATION_TARGET_TYPE.USER,
-        targetUserId: currentThreadUid,
-        module: "message",
-        eventType: "internal_message",
-        title: `Message from ${session.displayName || session.email || "someone"}`,
-        message: text,
-        data: { messageId: messageRef.id },
-      });
-      document.getElementById("msgFloatReply").value = "";
-    } catch (err) {
-      console.error(err);
-    }
-  };
+  document.getElementById("msgFloatName").textContent = displayName;
+  threadEl.innerHTML = thread || '<div style="padding:12px;color:#666;">No messages yet</div>';
+  threadEl.scrollTop = threadEl.scrollHeight;
+  const replyBox = document.getElementById("msgFloatReply");
+  if (replyBox && document.activeElement !== replyBox) {
+    replyBox.focus();
+  }
 }
 
 function escapeHtml(str) {
