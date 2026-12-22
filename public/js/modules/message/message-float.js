@@ -34,7 +34,7 @@ export function initMessageFloat() {
   const isPhone = window.innerWidth < 700;
   box.style.cssText = `
     position: fixed;
-    ${isPhone ? "top: 0; left: 0; right: 0; bottom: 0; width: 100%; height: 100%; max-width: 100%; max-height: 100%; border-radius: 0;" : "bottom: 16px; right: 16px; width: 420px; max-width: 92vw; max-height: 70vh; border-radius: 10px;"}
+    ${isPhone ? "top: 0; left: 0; right: 0; bottom: 0; width: 100%; height: 100%; max-width: 100%; max-height: 100%; border-radius: 0;" : "bottom: 16px; right: 16px; width: 420px; max-width: 92vw; height: 70vh; max-height: 70vh; border-radius: 10px;"}
     z-index: 10000;
     background: #fff;
     border: 1px solid #cfd6df;
@@ -43,6 +43,7 @@ export function initMessageFloat() {
     font-size: 14px;
     display: flex;
     flex-direction: column;
+    overflow: hidden;
   `;
   document.body.appendChild(box);
 
@@ -177,6 +178,9 @@ function render() {
         const bMsgs = byPerson[b.uid]?.msgs || [];
         const aLast = aMsgs[0]?.createdAtMs || 0;
         const bLast = bMsgs[0]?.createdAtMs || 0;
+        if (aLast === 0 && bLast === 0) {
+          return (a.displayName || "").localeCompare(b.displayName || "");
+        }
         if (bLast !== aLast) return bLast - aLast;
         const aUnread = aMsgs.filter((m) => !m.viewed).length;
         const bUnread = bMsgs.filter((m) => !m.viewed).length;
@@ -212,6 +216,7 @@ function render() {
     if (!listHeader || !searchWrap || !listEl) {
       box.innerHTML = `
         <div id="msgFloatListHeader" style="padding:10px 12px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #eee;">
+          <button id="msgFloatListBack" type="button" style="border:1px solid #1E40AF;background:#1E40AF;color:#fff;cursor:pointer;font-size:13px;padding:4px 8px;border-radius:4px;">← Back</button>
           <strong>Messages</strong>
           <div>
             <button id="msgFloatMinBtn" type="button" style="border:1px solid #1E40AF;background:#1E40AF;color:#fff;cursor:pointer;font-size:16px;padding:2px 8px;border-radius:4px;margin-right:4px;">−</button>
@@ -221,18 +226,25 @@ function render() {
         <div id="msgFloatSearchWrap" style="padding:8px 12px;border-bottom:1px solid #eee;">
           <input id="msgFloatSearch" type="text" placeholder="Search people…" style="width:100%;box-sizing:border-box;padding:6px;border:1px solid #ccc;border-radius:6px;" />
         </div>
-        <div id="msgFloatList" style="flex:1;overflow:auto;min-height:0;"></div>
+        <div id="msgFloatList" style="flex:1 1 auto;overflow-y:auto;min-height:0;max-height:calc(70vh - 120px);"></div>
       `;
       listHeader = document.getElementById("msgFloatListHeader");
       searchWrap = document.getElementById("msgFloatSearchWrap");
       listEl = document.getElementById("msgFloatList");
 
+      document.getElementById("msgFloatListBack").onclick = () => {
+        minimized = true;
+        localStorage.setItem("dexp_msg_minimized", "1");
+        box.style.display = "none";
+      };
       document.getElementById("msgFloatMinBtn").onclick = () => {
         minimized = true;
         localStorage.setItem("dexp_msg_minimized", "1");
-        render();
+        box.style.display = "none";
       };
       document.getElementById("msgFloatCloseBtn").onclick = () => {
+        minimized = true;
+        localStorage.setItem("dexp_msg_minimized", "1");
         box.style.display = "none";
       };
       const searchInput = document.getElementById("msgFloatSearch");
@@ -247,7 +259,8 @@ function render() {
     }
 
     listEl.querySelectorAll("[data-open]").forEach((row) => {
-      row.onclick = async () => {
+      row.onclick = async (e) => {
+        e.stopPropagation();
         currentThreadUid = row.dataset.open;
         const unread = byPerson[currentThreadUid]?.msgs || [];
         for (const m of unread) {
@@ -326,7 +339,7 @@ function render() {
           <button id="msgFloatCloseBtn" type="button" style="border:1px solid #1E40AF;background:#1E40AF;color:#fff;cursor:pointer;font-size:16px;padding:2px 8px;border-radius:4px;">×</button>
         </div>
       </div>
-      <div id="msgFloatThread" style="flex:1;overflow:auto;min-height:0;"></div>
+      <div id="msgFloatThread" style="flex:1 1 auto;overflow-y:auto;min-height:0;max-height:calc(70vh - 140px);"></div>
       <div id="msgFloatComposer" style="padding:10px 12px;border-top:1px solid #eee;">
         <textarea id="msgFloatReply" placeholder="Message…" style="width:100%;box-sizing:border-box;min-height:40px;max-height:120px;padding:6px;border:1px solid #ccc;border-radius:6px;resize:none;overflow-y:auto;"></textarea>
         <div style="margin-top:6px;text-align:right;">
@@ -345,9 +358,11 @@ function render() {
     document.getElementById("msgFloatMinBtn").onclick = () => {
       minimized = true;
       localStorage.setItem("dexp_msg_minimized", "1");
-      render();
+      box.style.display = "none";
     };
     document.getElementById("msgFloatCloseBtn").onclick = () => {
+      minimized = true;
+      localStorage.setItem("dexp_msg_minimized", "1");
       box.style.display = "none";
     };
     const replyBox = document.getElementById("msgFloatReply");
