@@ -45,6 +45,7 @@ export function initMessageFloat() {
     flex-direction: ${isPhone ? "column" : "row"};
     overflow: hidden;
   `;
+  box.style.display = "none";
   document.body.appendChild(box);
 
   const qIn = query(
@@ -69,7 +70,6 @@ export function initMessageFloat() {
     if (unviewed > lastUnviewed) {
       minimized = false;
       localStorage.setItem("dexp_msg_minimized", "0");
-      if (box) box.style.display = "block";
     }
     lastUnviewed = unviewed;
     render();
@@ -252,22 +252,28 @@ function render() {
       listHeader = document.getElementById("msgFloatListHeader");
       searchWrap = document.getElementById("msgFloatSearchWrap");
       listEl = document.getElementById("msgFloatList");
-
-      document.getElementById("msgFloatListBack").onclick = () => {
-        minimized = true;
-        localStorage.setItem("dexp_msg_minimized", "1");
-        box.style.display = "none";
-      };
-      document.getElementById("msgFloatMinBtn").onclick = () => {
-        minimized = true;
-        localStorage.setItem("dexp_msg_minimized", "1");
-        box.style.display = "none";
-      };
+      const listBack = document.getElementById("msgFloatListBack");
+      if (listBack) {
+        listBack.onclick = () => {
+          minimized = true;
+          localStorage.setItem("dexp_msg_minimized", "1");
+          box.style.display = "none";
+        };
+      }
+      const minBtn = document.getElementById("msgFloatMinBtn");
+      if (minBtn) {
+        minBtn.onclick = () => {
+          minimized = true;
+          localStorage.setItem("dexp_msg_minimized", "1");
+          box.style.display = "none";
+        };
+      }
       document.getElementById("msgFloatCloseBtn").onclick = () => {
         minimized = true;
         localStorage.setItem("dexp_msg_minimized", "1");
         box.style.display = "none";
       };
+
       const searchInput = document.getElementById("msgFloatSearch");
       searchInput.oninput = () => render();
     }
