@@ -106,3 +106,13 @@
 #dispatchPage .data-table td:first-child {
   border-left: none;
 }
+
+#operationsAppointmentsSection .data-table th {
+  position: static;
+  top: auto;
+}
+
+#operationsAppointmentsSection .data-table th {
+  position: static;
+  top: auto;
+}
