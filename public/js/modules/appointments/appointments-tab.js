@@ -570,6 +570,11 @@ function renderLiveRow(row) {
   const canLink = !row.roId && matched;
   const canUndoArrived =
     row.status === APPOINTMENT_STATUS.ARRIVED && !row.roId && !row.roNumber;
+  const canUndoStatus =
+    (row.status === APPOINTMENT_STATUS.NO_SHOW ||
+      row.status === APPOINTMENT_STATUS.CANCELLED) &&
+    !row.roId &&
+    !row.roNumber;
 
   return `<tr class="${appointmentRowClass(row)}" data-id="${escapeHtml(row.id)}">
     <td class="js-appt-cell" data-field="appointmentTime" data-id="${escapeHtml(row.id)}">${escapeHtml(row.appointmentTime || "")}</td>
@@ -593,6 +598,10 @@ function renderLiveRow(row) {
       ? `<button type="button" class="small-button secondary js-appt-undo-arrived" data-id="${escapeHtml(row.id)}">Undo arrived</button>`
       : ""
     }
+      ${canUndoStatus
+      ? `<button type="button" class="small-button secondary js-appt-undo-status" data-id="${escapeHtml(row.id)}">Undo</button>`
+      : ""
+    }
       ${canLink
       ? `<button type="button" class="small-button secondary js-appt-link" data-id="${escapeHtml(row.id)}" data-ro-id="${escapeHtml(matched.id || matched.roNumber || "")}">Link RO</button>`
       : ""
@@ -614,6 +623,7 @@ function findMatchingRO(appointment) {
 async function handleBoardClick(event) {
   const arrived = event.target.closest(".js-appt-arrived");
   const undoArrived = event.target.closest(".js-appt-undo-arrived");
+  const undoStatus = event.target.closest(".js-appt-undo-status");
   const noShow = event.target.closest(".js-appt-noshow");
   const cancel = event.target.closest(".js-appt-cancel");
   const link = event.target.closest(".js-appt-link");
@@ -626,6 +636,13 @@ async function handleBoardClick(event) {
     if (undoArrived) {
       await undoAppointmentArrived(undoArrived.dataset.id);
       setMsg("Arrived undone. Advisor alert removed.");
+      return;
+    }
+    if (undoStatus) {
+      await updateAppointment(undoStatus.dataset.id, {
+        status: APPOINTMENT_STATUS.SCHEDULED,
+      });
+      setMsg("Undone. Back to scheduled.");
       return;
     }
     if (noShow) {
