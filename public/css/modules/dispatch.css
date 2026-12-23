@@ -79,7 +79,8 @@
   overflow: visible;
 }
 
-#dispatchPage .data-table thead th {
+#dispatchLiveSection .data-table thead th,
+#dispatchHistorySection .data-table thead th {
   position: sticky;
   top: 200px;
   z-index: 18;

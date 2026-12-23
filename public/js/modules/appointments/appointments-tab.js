@@ -51,12 +51,16 @@ export function hasAppointmentsAccess() {
   );
 }
 
+let appointmentsTabInitialized = false;
+
 export function initAppointmentsTab({
   getDealerROs = () => [],
   getNotificationGroups = () => [],
 } = {}) {
   const root = document.getElementById("operationsAppointmentsSection");
   if (!root) return;
+  if (appointmentsTabInitialized) return;
+  appointmentsTabInitialized = true;
 
   dealerROs = getDealerROs() || [];
   notificationGroups = getNotificationGroups() || [];
