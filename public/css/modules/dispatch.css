@@ -75,7 +75,8 @@
   margin: 4px 0;
 }
 
-#dispatchPage .table-wrap {
+#dispatchLiveSection .table-wrap,
+#dispatchHistorySection .table-wrap {
   overflow: visible;
 }
 
@@ -107,12 +108,3 @@
   border-left: none;
 }
 
-#operationsAppointmentsSection .data-table th {
-  position: static;
-  top: auto;
-}
-
-#operationsAppointmentsSection .data-table th {
-  position: static;
-  top: auto;
-}
