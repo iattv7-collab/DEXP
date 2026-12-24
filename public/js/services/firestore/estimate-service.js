@@ -23,6 +23,19 @@ export async function saveEstimateDraft(estimate = {}) {
   const dealer = dealerSnap.data() || {};
   const validityDays = Math.max(1, Number(dealer.estimateValidityDays || 30));
 
+  // Next sequential estimate number (starts at 1 → "01")
+  let nextNumber = Math.max(1, Number(dealer.nextEstimateNumber || 1));
+  let estimateNo = estimate.estimateNo || "";
+  if (!estimateNo) {
+    estimateNo = `E-${String(nextNumber).padStart(2, "0")}`;
+    // Advance the counter for the next estimate
+    await setDoc(
+      doc(db, "dealers", session.dealerId),
+      { nextEstimateNumber: nextNumber + 1 },
+      { merge: true }
+    );
+  }
+
   const id = estimate.id || `est-${Date.now()}`;
   const ref = doc(db, COLLECTION, id);
   const existing = await getDoc(ref);
@@ -48,7 +61,7 @@ export async function saveEstimateDraft(estimate = {}) {
     customerEmail: estimate.customerEmail || "",
     vin: estimate.vin || "",
     roNumber: estimate.roNumber || "",
-    estimateNo: estimate.estimateNo || "",
+    estimateNo,
     advisorId: before?.advisorId || session.uid || "",
     advisorName: before?.advisorName || session.displayName || session.email || "",
     jobs: estimate.jobs || [],

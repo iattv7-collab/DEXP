@@ -67,8 +67,7 @@ async function init() {
     if (advisorName) advisorName.textContent = session?.displayName || session?.email || "";
     document.getElementById("estimateDate").textContent =
         new Date().toLocaleDateString();
-    document.getElementById("estimateNo").textContent =
-        `E-${String(Date.now()).slice(-8)}`;
+    document.getElementById("estimateNo").textContent = "New";
 
     document.getElementById("btnAddJob")?.addEventListener("click", () => addJob());
     document.getElementById("btnCancel")?.addEventListener("click", () => {
@@ -112,53 +111,53 @@ async function init() {
 }
 
 async function loadDealerSettings() {
-  const session = getSession();
-  if (!session?.dealerId) return;
-  const snap = await getDoc(doc(db, "dealers", session.dealerId));
-  const data = snap.data() || {};
-  dealerSettings = {
-    validityDays: Math.max(1, Number(data.estimateValidityDays || 30)),
-    warrantyStatement: data.estimateWarrantyStatement || "",
-    legalFooter: data.estimateLegalFooter ||
-      "This is an estimate only, not a repair order or invoice. Valid for the period shown. Full warranty terms appear on the final invoice.",
-    address: data.estimateDealerAddress || "",
-    phone: data.estimateDealerPhone || "",
-    shopSuppliesPercent: Math.max(0, Number(data.estimateShopSuppliesPercent || 0)),
-    shopSuppliesMax: Math.max(0, Number(data.estimateShopSuppliesMax || 0)),
-    taxPercent: Math.max(0, Number(data.estimateTaxPercent || 0)),
-  };
+    const session = getSession();
+    if (!session?.dealerId) return;
+    const snap = await getDoc(doc(db, "dealers", session.dealerId));
+    const data = snap.data() || {};
+    dealerSettings = {
+        validityDays: Math.max(1, Number(data.estimateValidityDays || 30)),
+        warrantyStatement: data.estimateWarrantyStatement || "",
+        legalFooter: data.estimateLegalFooter ||
+            "This is an estimate only, not a repair order or invoice. Valid for the period shown. Full warranty terms appear on the final invoice.",
+        address: data.estimateDealerAddress || "",
+        phone: data.estimateDealerPhone || "",
+        shopSuppliesPercent: Math.max(0, Number(data.estimateShopSuppliesPercent || 0)),
+        shopSuppliesMax: Math.max(0, Number(data.estimateShopSuppliesMax || 0)),
+        taxPercent: Math.max(0, Number(data.estimateTaxPercent || 0)),
+    };
 }
 
 function paintLegal() {
-  const legal = document.getElementById("estimateLegal");
-  if (legal) legal.textContent = dealerSettings.legalFooter;
-  const warranty = document.getElementById("estimateWarranty");
-  if (warranty) {
-    warranty.textContent = dealerSettings.warrantyStatement || "";
-    warranty.style.display = dealerSettings.warrantyStatement ? "" : "none";
-  }
-  const prepared = document.getElementById("preparedBy");
-  if (prepared) prepared.textContent = originalAdvisorName || getSession()?.displayName || getSession()?.email || "";
-  const store = document.getElementById("dealerStore");
-  if (store) {
-    const parts = [dealerSettings.address, dealerSettings.phone].filter(Boolean);
-    store.textContent = parts.join(" · ");
-  }
+    const legal = document.getElementById("estimateLegal");
+    if (legal) legal.textContent = dealerSettings.legalFooter;
+    const warranty = document.getElementById("estimateWarranty");
+    if (warranty) {
+        warranty.textContent = dealerSettings.warrantyStatement || "";
+        warranty.style.display = dealerSettings.warrantyStatement ? "" : "none";
+    }
+    const prepared = document.getElementById("preparedBy");
+    if (prepared) prepared.textContent = originalAdvisorName || getSession()?.displayName || getSession()?.email || "";
+    const store = document.getElementById("dealerStore");
+    if (store) {
+        const parts = [dealerSettings.address, dealerSettings.phone].filter(Boolean);
+        store.textContent = parts.join(" · ");
+    }
 }
 
 function togglePreview() {
-  previewMode = !previewMode;
-  document.querySelector(".estimate-doc")?.classList.toggle("is-preview", previewMode);
-  const btn = document.getElementById("btnPreview");
-  if (btn) btn.textContent = previewMode ? "Edit" : "Preview";
-  showMessage(previewMode ? "Preview — this is how the PDF looks." : "Editing.");
+    previewMode = !previewMode;
+    document.querySelector(".estimate-doc")?.classList.toggle("is-preview", previewMode);
+    const btn = document.getElementById("btnPreview");
+    if (btn) btn.textContent = previewMode ? "Edit" : "Preview";
+    showMessage(previewMode ? "Preview — this is how the PDF looks." : "Editing.");
 }
 
 function applyDisplayOptions() {
-  const doc = document.querySelector(".estimate-doc");
-  if (!doc) return;
-  doc.classList.toggle("hide-part-numbers", !showPartNumbers);
-  doc.classList.toggle("hide-labor-detail", !showLaborDetail);
+    const doc = document.querySelector(".estimate-doc");
+    if (!doc) return;
+    doc.classList.toggle("hide-part-numbers", !showPartNumbers);
+    doc.classList.toggle("hide-labor-detail", !showLaborDetail);
 }
 
 async function lookupRO() {
@@ -745,6 +744,14 @@ async function saveDraft() {
         return;
     }
 
+    const name = String(document.getElementById("customerName")?.value || "").trim();
+    const vin = String(document.getElementById("vin")?.value || "").trim();
+    const ro = String(document.getElementById("roNumber")?.value || "").trim();
+    if (!name && !vin && !ro) {
+        showMessage("Enter a customer name, VIN, or RO number before saving.");
+        return;
+    }
+
     showMessage("Saving...");
     try {
         const saved = await saveEstimateDraft(readEstimate());
@@ -752,6 +759,7 @@ async function saveDraft() {
         estimateStatus = "draft";
         estimateRevision = Number(saved.revision || 1);
         originalAdvisorName = saved.advisorName || originalAdvisorName;
+        if (saved.estimateNo) document.getElementById("estimateNo").textContent = saved.estimateNo;
         paintLegal();
         showMessage(`Saved. Revision ${estimateRevision}.`);
         dirty = false;
