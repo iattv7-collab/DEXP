@@ -55,7 +55,13 @@ public/pages/admin/estimate-settings.html
           Shop supplies %
           <input id="shopSuppliesPercent" type="number" min="0" step="0.01" value="0" />
         </label>
-        <div class="help-text">Percent of parts + labor. 0 = none. Example: 5 for 5%.</div>
+        <div class="help-text">Percent of parts + labor when the subtotal is under $600. Example: 5 for 5%.</div>
+
+        <label>
+          Shop supplies max $
+          <input id="shopSuppliesMax" type="number" min="0" step="0.01" value="0" />
+        </label>
+        <div class="help-text">Fixed amount used when parts + labor is $600 or more.</div>
 
         <label>
           Tax %

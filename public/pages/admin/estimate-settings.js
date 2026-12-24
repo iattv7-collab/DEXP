@@ -27,6 +27,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   $("dealerPhone").value = data.estimateDealerPhone || "";
   $("validityDays").value = Number(data.estimateValidityDays || 30);
   $("shopSuppliesPercent").value = Number(data.estimateShopSuppliesPercent || 0);
+  $("shopSuppliesMax").value = Number(data.estimateShopSuppliesMax || 0);
   $("taxPercent").value = Number(data.estimateTaxPercent || 0);
   $("warrantyStatement").value = data.estimateWarrantyStatement || "";
   $("legalFooter").value = data.estimateLegalFooter || DEFAULT_LEGAL;
@@ -40,6 +41,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         estimateDealerPhone: $("dealerPhone").value.trim(),
         estimateValidityDays: days,
         estimateShopSuppliesPercent: Math.max(0, Number($("shopSuppliesPercent").value || 0)),
+        estimateShopSuppliesMax: Math.max(0, Number($("shopSuppliesMax").value || 0)),
         estimateTaxPercent: Math.max(0, Number($("taxPercent").value || 0)),
         estimateWarrantyStatement: $("warrantyStatement").value.trim(),
         estimateLegalFooter: $("legalFooter").value.trim() || DEFAULT_LEGAL,

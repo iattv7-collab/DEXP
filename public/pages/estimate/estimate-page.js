@@ -24,7 +24,7 @@ let dirty = false;
 let laborModalJob = null;
 let previewMode = false;
 let originalAdvisorName = "";
-let dealerSettings = { validityDays: 30, warrantyStatement: "", legalFooter: "", address: "", phone: "", shopSuppliesPercent: 0, taxPercent: 0 };
+let dealerSettings = { validityDays: 30, warrantyStatement: "", legalFooter: "", address: "", phone: "", shopSuppliesPercent: 0, shopSuppliesMax: 0, taxPercent: 0 };
 let showPartNumbers = true;
 let showLaborDetail = true;
 
@@ -124,6 +124,7 @@ async function loadDealerSettings() {
     address: data.estimateDealerAddress || "",
     phone: data.estimateDealerPhone || "",
     shopSuppliesPercent: Math.max(0, Number(data.estimateShopSuppliesPercent || 0)),
+    shopSuppliesMax: Math.max(0, Number(data.estimateShopSuppliesMax || 0)),
     taxPercent: Math.max(0, Number(data.estimateTaxPercent || 0)),
   };
 }
@@ -500,8 +501,35 @@ function partProblem(part) {
 
 function paintTotals() {
     const sub = jobs.reduce((sum, job) => sum + jobSubtotal(job), 0);
+
+    let shopSupplies = 0;
+    if (sub >= 600 && dealerSettings.shopSuppliesMax > 0) {
+        shopSupplies = dealerSettings.shopSuppliesMax;
+    } else {
+        shopSupplies = sub * (dealerSettings.shopSuppliesPercent / 100);
+    }
+
+    const afterSupplies = sub + shopSupplies;
+    const tax = afterSupplies * (dealerSettings.taxPercent / 100);
+    const grand = afterSupplies + tax;
+
     document.getElementById("subtotal").textContent = money(sub);
-    document.getElementById("grandTotal").textContent = money(sub);
+
+    const shopRow = document.getElementById("shopSuppliesRow");
+    const shopEl = document.getElementById("shopSupplies");
+    if (shopRow && shopEl) {
+        shopEl.textContent = money(shopSupplies);
+        shopRow.style.display = shopSupplies > 0 ? "" : "none";
+    }
+
+    const taxRow = document.getElementById("taxRow");
+    const taxEl = document.getElementById("tax");
+    if (taxRow && taxEl) {
+        taxEl.textContent = money(tax);
+        taxRow.style.display = tax > 0 ? "" : "none";
+    }
+
+    document.getElementById("grandTotal").textContent = money(grand);
 }
 
 async function onPartsFile(job, file) {
@@ -685,7 +713,28 @@ function readEstimate() {
         showLaborDetail,
         jobs,
         subtotal: sub,
-        grandTotal: sub,
+        shopSuppliesPercent: dealerSettings.shopSuppliesPercent,
+        shopSuppliesMax: dealerSettings.shopSuppliesMax,
+        shopSupplies: (() => {
+            if (sub >= 600 && dealerSettings.shopSuppliesMax > 0) {
+                return dealerSettings.shopSuppliesMax;
+            }
+            return sub * (dealerSettings.shopSuppliesPercent / 100);
+        })(),
+        taxPercent: dealerSettings.taxPercent,
+        tax: (() => {
+            let ss = (sub >= 600 && dealerSettings.shopSuppliesMax > 0)
+                ? dealerSettings.shopSuppliesMax
+                : sub * (dealerSettings.shopSuppliesPercent / 100);
+            return (sub + ss) * (dealerSettings.taxPercent / 100);
+        })(),
+        grandTotal: (() => {
+            let ss = (sub >= 600 && dealerSettings.shopSuppliesMax > 0)
+                ? dealerSettings.shopSuppliesMax
+                : sub * (dealerSettings.shopSuppliesPercent / 100);
+            const tax = (sub + ss) * (dealerSettings.taxPercent / 100);
+            return sub + ss + tax;
+        })(),
     };
 }
 
