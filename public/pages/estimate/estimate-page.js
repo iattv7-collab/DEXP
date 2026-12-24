@@ -24,7 +24,7 @@ let dirty = false;
 let laborModalJob = null;
 let previewMode = false;
 let originalAdvisorName = "";
-let dealerSettings = { validityDays: 30, warrantyStatement: "", legalFooter: "", address: "", phone: "" };
+let dealerSettings = { validityDays: 30, warrantyStatement: "", legalFooter: "", address: "", phone: "", shopSuppliesPercent: 0, taxPercent: 0 };
 let showPartNumbers = true;
 let showLaborDetail = true;
 
@@ -123,6 +123,8 @@ async function loadDealerSettings() {
       "This is an estimate only, not a repair order or invoice. Valid for the period shown. Full warranty terms appear on the final invoice.",
     address: data.estimateDealerAddress || "",
     phone: data.estimateDealerPhone || "",
+    shopSuppliesPercent: Math.max(0, Number(data.estimateShopSuppliesPercent || 0)),
+    taxPercent: Math.max(0, Number(data.estimateTaxPercent || 0)),
   };
 }
 
@@ -365,7 +367,7 @@ function render() {
         </thead>
         <tbody>
           <tr>
-            <td colspan="2"><input data-entry="laborDescription"type="text" placeholder="Labor" value="${escapeHtml(labor.description)}" /></td>
+            <td colspan="2"><input data-entry="laborDescription" type="text" placeholder="Labor" value="${escapeHtml(labor.description)}" /></td>
             <td class="num col-hours"><input data-entry="laborHours" type="number" min="0" step="0.1" placeholder="Hours" value="${labor.hours}" /></td>
             <td class="num col-rate"><input data-entry="laborRate" type="text" inputmode="decimal" placeholder="$0.00" value="${labor.rate ? money(labor.rate) : ""}" /></td>
             <td class="num col-amount" data-labor-amount>${money(Number(labor.hours || 0) * Number(labor.rate || 0))}</td>
@@ -458,44 +460,39 @@ function renderParts(job) {
 
 function updatePart(job, input) {
     const index = Number(input.dataset.partIndex);
+    const field = input.dataset.partField;
     const part = job.parts[index];
     if (!part) return;
-    const raw = input.dataset.partField === "unitPrice"
-        ? String(input.value || "").replace(/[^0-9.]/g, "")
-        : input.value;
-    part[input.dataset.partField] = raw;
-    const amount = Number(part.qty || 0) * Number(part.unitPrice || 0);
-    const cell = input.closest("tr")?.querySelector(`[data-part-amount="${index}"]`);
-    if (cell) cell.textContent = amount ? money(amount) : "";
-    const card = input.closest(".estimate-job");
-    const sub = card?.querySelector(".estimate-job-sub");
-    if (sub) sub.textContent = `Job subtotal ${money(jobSubtotal(job))}`;
+    if (field === "unitPrice") {
+        part.unitPrice = String(input.value || "").replace(/[^0-9.]/g, "");
+    } else {
+        part[field] = input.value;
+    }
+    const amountEl = input.closest("tr")?.querySelector(`[data-part-amount="${index}"]`);
+    if (amountEl) {
+        const amount = Number(part.qty || 0) * Number(part.unitPrice || 0);
+        amountEl.textContent = amount ? money(amount) : "";
+    }
     paintTotals();
 }
 
 function updateLabor(job, card) {
-    const description = card.querySelector('[data-entry="laborDescription"]').value.trim();
-    const hours = Number(card.querySelector('[data-entry="laborHours"]').value || 0);
-    const rate = Number(String(card.querySelector('[data-entry="laborRate"]').value || "").replace(/[^0-9.]/g, "") || 0);
-    job.labor = description || hours || rate ? [{ description, hours, rate }] : [];
-    const amount = card.querySelector("[data-labor-amount]");
-    if (amount) amount.textContent = money(hours * rate);
-    const sub = card.querySelector(".estimate-job-sub");
-    if (sub) sub.textContent = `Job subtotal ${money(jobSubtotal(job))}`;
+    const hours = card.querySelector('[data-entry="laborHours"]')?.value || "";
+    const rate = String(card.querySelector('[data-entry="laborRate"]')?.value || "").replace(/[^0-9.]/g, "");
+    const description = card.querySelector('[data-entry="laborDescription"]')?.value || "";
+    job.labor = [{ description, hours, rate }];
+    const amountEl = card.querySelector("[data-labor-amount]");
+    if (amountEl) amountEl.textContent = money(Number(hours || 0) * Number(rate || 0));
     paintTotals();
 }
 
 function jobSubtotal(job) {
     const parts = (job.parts || []).reduce((sum, part) => sum + Number(part.qty || 0) * Number(part.unitPrice || 0), 0);
-    const labor = (job.labor || []).reduce((sum, row) => sum + Number(row.hours || 0) * Number(row.rate || 0), 0);
-    return parts + labor;
+    const labor = job.labor?.[0] || {};
+    return parts + Number(labor.hours || 0) * Number(labor.rate || 0);
 }
 
 function partProblem(part) {
-    const started = [part.partNumber, part.description, part.qty, part.unitPrice]
-        .some((value) => String(value || "").trim() !== "");
-    if (!started) return "empty";
-    if (!String(part.partNumber || "").trim()) return "incomplete";
     if (!(Number(part.qty) > 0)) return "incomplete";
     if (!(Number(part.unitPrice) > 0)) return "incomplete";
     return "";
@@ -507,11 +504,168 @@ function paintTotals() {
     document.getElementById("grandTotal").textContent = money(sub);
 }
 
-function onPartsFile(job, file) {
+async function onPartsFile(job, file) {
     if (!file) return;
     job.sourceName = file.name;
-    showMessage(`Got ${file.name}. Extraction comes next.`);
-    render();
+    showMessage("Reading parts list…");
+
+    try {
+        const parts = await extractPartsFromImage(file);
+        if (!parts.length) {
+            showMessage("No parts found. Try a clearer screenshot of the table.");
+            render();
+            return;
+        }
+        // Drop the blank starter line if it is still empty
+        job.parts = job.parts.filter((p) => p.partNumber || p.description || p.qty || p.unitPrice);
+        if (!job.parts.length) job.parts = [];
+        job.parts.push(...parts);
+        showMessage(`Added ${parts.length} part${parts.length === 1 ? "" : "s"}. Review and edit.`);
+        render();
+    } catch (err) {
+        console.error(err);
+        showMessage(`Could not read the parts list: ${err?.message || err}`);
+        render();
+    }
+}
+
+async function extractPartsFromImage(file) {
+    const img = await loadImage(file);
+    const canvas = preprocessForOcr(img);
+
+    // Load Tesseract via script tag so the worker paths resolve cleanly
+    if (!window.Tesseract) {
+        await new Promise((resolve, reject) => {
+            const script = document.createElement("script");
+            script.src = "https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js";
+            script.onload = resolve;
+            script.onerror = () => reject(new Error("Could not load OCR library"));
+            document.head.appendChild(script);
+        });
+    }
+
+    const worker = await window.Tesseract.createWorker("eng", 1, {
+        workerPath: "https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/worker.min.js",
+        corePath: "https://cdn.jsdelivr.net/npm/tesseract.js-core@5",
+        langPath: "https://tessdata.projectnaptha.com/4.0.0",
+        logger: (m) => console.log("ocr", m),
+    });
+
+    await worker.setParameters({ tessedit_pageseg_mode: "4" });
+    const { data } = await worker.recognize(canvas);
+    await worker.terminate();
+
+    const text = data?.text || "";
+    console.log("OCR text:", text);
+    if (!text.trim()) throw new Error("OCR returned empty text");
+
+    return parsePartsText(text);
+}
+
+function loadImage(file) {
+    return new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => resolve(img);
+        img.onerror = reject;
+        img.src = URL.createObjectURL(file);
+    });
+}
+
+function preprocessForOcr(img) {
+    const canvas = document.createElement("canvas");
+    const scale = Math.min(2, 1600 / Math.max(img.width, img.height));
+    canvas.width = img.width * scale;
+    canvas.height = img.height * scale;
+    const ctx = canvas.getContext("2d");
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    const d = imageData.data;
+    for (let i = 0; i < d.length; i += 4) {
+        const gray = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+        const contrast = Math.min(255, Math.max(0, (gray - 128) * 1.6 + 128));
+        d[i] = d[i + 1] = d[i + 2] = contrast;
+    }
+    ctx.putImageData(imageData, 0, 0);
+    return canvas;
+}
+
+function parsePartsText(text) {
+    const lines = String(text || "").split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+    const parts = [];
+    const priceRe = /([\d,]+\.\d{2})/g;
+
+    for (const line of lines) {
+        const priceMatches = [...line.matchAll(priceRe)];
+        if (priceMatches.length < 1) continue;
+
+        // Prefer the last two prices as unit and extended
+        const prices = priceMatches.map((m) => Number(m[1].replace(/,/g, "")));
+        const unitPrice = prices.length >= 2 ? prices[prices.length - 2] : prices[0];
+        const extended = prices[prices.length - 1];
+        if (!(unitPrice > 0)) continue;
+
+        // Recover qty from extended / unit when the math is clean
+        let qty = 1;
+        if (extended > unitPrice && unitPrice > 0) {
+            const calculated = extended / unitPrice;
+            const rounded = Math.round(calculated);
+            if (rounded >= 1 && rounded <= 99 && Math.abs(calculated - rounded) < 0.05) {
+                qty = rounded;
+            }
+        }
+
+        // Part number: longest-looking alphanumeric with digit + hyphen
+        const tokens = line.split(/\s+/);
+        let partNumber = "";
+        let partIndex = -1;
+        for (let i = 0; i < tokens.length; i++) {
+            const clean = tokens[i].replace(/[^A-Z0-9-]/gi, "");
+            if (clean.length >= 5 && /\d/.test(clean) && (clean.includes("-") || clean.length >= 8)) {
+                partNumber = clean;
+                partIndex = i;
+                break;
+            }
+        }
+        if (!partNumber) continue;
+
+        // Description = tokens after the part number, stopping before the first price-like token
+        const descTokens = [];
+        for (let i = partIndex + 1; i < tokens.length; i++) {
+            const t = tokens[i];
+            if (/^[\d,]+\.\d{2}$/.test(t) || /^[\d,]+$/.test(t)) break;
+            descTokens.push(t);
+        }
+
+        let description = descTokens
+            .join(" ")
+            .replace(/[^A-Z0-9 \-/]/gi, " ")
+            // Aggressive removal of the specific OCR junk we keep seeing
+            .replace(/\b(FrEEmEE|FEEEmEE|FEEEmEEE|FEEEmE|EmEEE|EmEE|wEwmw|mmmw|mmm|v\s*\d*|v\s*w\w*)\b/gi, " ")
+            .replace(/\b(Cc|FEE|Emm|Ess|sss|xxx)\b/gi, " ")
+            .replace(/\b\d+\b/g, " ")
+            .replace(/\s+/g, " ")
+            .trim();
+
+        // Protect known good words and strip only true junk at the end
+        description = description
+            .replace(/\s+(Fr|FEE|Em|wE|mm|v)\w*$/i, "")
+            .trim();
+
+        parts.push({
+            partNumber,
+            description: description || "",
+            qty: String(qty),
+            unitPrice: String(unitPrice),
+        });
+    }
+
+    // Deduplicate by part number, keep first
+    const seen = new Set();
+    return parts.filter((p) => {
+        if (seen.has(p.partNumber)) return false;
+        seen.add(p.partNumber);
+        return true;
+    });
 }
 
 function readEstimate() {
@@ -556,7 +710,6 @@ async function saveDraft() {
         showMessage(err?.message || "Could not save.");
     }
 }
-
 
 function firstPartProblem() {
     for (const job of jobs) {
@@ -608,19 +761,19 @@ async function printEstimate() {
         left -= pageHeight;
     }
 
-  const blob = doc.output("blob");
-  const file = new File([blob], `estimate-${estimateId || "draft"}.pdf`, { type: "application/pdf" });
-  const canShare = navigator.share && navigator.canShare?.({ files: [file] });
-  if (canShare) {
-    try {
-      await navigator.share({ files: [file], title: "Estimate" });
-      return;
-    } catch (err) {
-      if (err?.name === "AbortError") return;
+    const blob = doc.output("blob");
+    const file = new File([blob], `estimate-${estimateId || "draft"}.pdf`, { type: "application/pdf" });
+    const canShare = navigator.share && navigator.canShare?.({ files: [file] });
+    if (canShare) {
+        try {
+            await navigator.share({ files: [file], title: "Estimate" });
+            return;
+        } catch (err) {
+            if (err?.name === "AbortError") return;
+        }
     }
-  }
-  doc.save(file.name);
-  render();
+    doc.save(file.name);
+    render();
 }
 
 function showMessage(text) {

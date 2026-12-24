@@ -52,6 +52,18 @@ public/pages/admin/estimate-settings.html
         <div class="help-text">Default 30. Shown as “Valid until” on every saved estimate.</div>
 
         <label>
+          Shop supplies %
+          <input id="shopSuppliesPercent" type="number" min="0" step="0.01" value="0" />
+        </label>
+        <div class="help-text">Percent of parts + labor. 0 = none. Example: 5 for 5%.</div>
+
+        <label>
+          Tax %
+          <input id="taxPercent" type="number" min="0" step="0.01" value="0" />
+        </label>
+        <div class="help-text">Percent applied after shop supplies. 0 = none. Example: 7 for 7%.</div>
+
+        <label>
           Optional warranty statement
           <textarea id="warrantyStatement" placeholder="Example: Parts and labor carry a 1 year / 12,000 mile warranty when purchased from us."></textarea>
         </label>
