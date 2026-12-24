@@ -83,6 +83,9 @@
       <div class="estimate-prepared">
         Prepared by <span id="preparedBy"></span>
       </div>
+      <div class="estimate-prepared" id="lastModifiedRow" style="display:none;">
+        Last modified by <span id="lastModifiedBy"></span>
+      </div>
       <p id="estimateLegal" class="estimate-legal"></p>
       <p id="estimateWarranty" class="estimate-legal" style="display:none;"></p>
 
@@ -91,7 +94,9 @@
         <button id="btnSaveDraft" type="button">Save</button>
         <button id="btnPreview" type="button">Preview</button>
         <button id="btnPrint" type="button">Share PDF</button>
+        <button id="btnRevisions" type="button">Revisions</button>
       </div>
+      <div id="revisionsList" style="margin-top:8px;"></div>
       <div id="estimateMessage" class="page-message"></div>
     </section>
   </main>

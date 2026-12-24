@@ -26,7 +26,7 @@ export async function saveEstimateDraft(estimate = {}) {
   // Next sequential estimate number (starts at 1 → "01")
   let nextNumber = Math.max(1, Number(dealer.nextEstimateNumber || 1));
   let estimateNo = estimate.estimateNo || "";
-  if (!estimateNo) {
+  if (!estimateNo || estimateNo === "New") {
     estimateNo = `E-${String(nextNumber).padStart(2, "0")}`;
     // Advance the counter for the next estimate
     await setDoc(
@@ -42,14 +42,39 @@ export async function saveEstimateDraft(estimate = {}) {
   const before = existing.exists() ? existing.data() : null;
 
   const now = Date.now();
-  const revision = before ? Number(before.revision || 1) + 1 : 1;
+  let revision = before ? Number(before.revision || 1) : 1;
+  if (before) {
+    const changed =
+      JSON.stringify(before.jobs || []) !== JSON.stringify(estimate.jobs || []) ||
+      (before.customerName || "") !== (estimate.customerName || "") ||
+      (before.customerPhone || "") !== (estimate.customerPhone || "") ||
+      (before.customerEmail || "") !== (estimate.customerEmail || "") ||
+      (before.vin || "") !== (estimate.vin || "") ||
+      (before.roNumber || "") !== (estimate.roNumber || "") ||
+      Number(before.subtotal || 0) !== Number(estimate.subtotal || 0) ||
+      Number(before.grandTotal || 0) !== Number(estimate.grandTotal || 0);
+    if (changed) revision = Number(before.revision || 1) + 1;
+  }
 
   if (before) {
-    const revRef = doc(db, COLLECTION, id, "revisions", String(before.revision || 1));
-    await setDoc(revRef, {
-      ...before,
-      savedAtMs: now,
-    });
+    const changed =
+      JSON.stringify(before.jobs || []) !== JSON.stringify(estimate.jobs || []) ||
+      (before.customerName || "") !== (estimate.customerName || "") ||
+      (before.customerPhone || "") !== (estimate.customerPhone || "") ||
+      (before.customerEmail || "") !== (estimate.customerEmail || "") ||
+      (before.vin || "") !== (estimate.vin || "") ||
+      (before.roNumber || "") !== (estimate.roNumber || "") ||
+      Number(before.subtotal || 0) !== Number(estimate.subtotal || 0) ||
+      Number(before.grandTotal || 0) !== Number(estimate.grandTotal || 0);
+
+    if (changed) {
+      const revRef = doc(db, COLLECTION, id, "revisions", String(before.revision || 1));
+      await setDoc(revRef, {
+        ...before,
+        savedAtMs: now,
+        updatedByName: before.updatedByName || before.advisorName || "",
+      });
+    }
   }
 
   const data = {
@@ -77,6 +102,7 @@ export async function saveEstimateDraft(estimate = {}) {
     createdBy: before?.createdBy || session.uid || "",
     updatedAt: serverTimestamp(),
     updatedBy: session.uid || "",
+    updatedByName: session.displayName || session.email || "",
   };
 
   await setDoc(ref, data);
@@ -101,4 +127,12 @@ export async function getEstimate(id) {
   if (!id) return null;
   const snapshot = await getDoc(doc(db, COLLECTION, id));
   return snapshot.exists() ? snapshot.data() : null;
+}
+
+export async function listRevisions(estimateId) {
+  if (!estimateId) return [];
+  const snap = await getDocs(collection(db, COLLECTION, estimateId, "revisions"));
+  return snap.docs
+    .map((d) => d.data())
+    .sort((a, b) => Number(b.revision || 0) - Number(a.revision || 0));
 }

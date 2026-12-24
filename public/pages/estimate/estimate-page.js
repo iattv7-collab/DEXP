@@ -3,7 +3,7 @@
 import { protectRoute } from "/js/core/router.js";
 import { renderAppHeader } from "/js/shared/app-header.js";
 import { getSession } from "/js/core/session.js";
-import { saveEstimateDraft, listEstimates, getEstimate } from "/js/services/firestore/estimate-service.js";
+import { saveEstimateDraft, listEstimates, getEstimate, listRevisions } from "/js/services/firestore/estimate-service.js";
 import { db } from "/js/services/firebase/firestore.js";
 import { doc, getDoc } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 import { findROByNumber, findROsByVin } from "/js/services/firestore/ros-service.js";
@@ -76,6 +76,7 @@ async function init() {
     document.getElementById("btnSaveDraft")?.addEventListener("click", saveDraft);
     document.getElementById("btnPreview")?.addEventListener("click", togglePreview);
     document.getElementById("btnPrint")?.addEventListener("click", printEstimate);
+    document.getElementById("btnRevisions")?.addEventListener("click", showRevisions);
     document.getElementById("showPartNumbers")?.addEventListener("change", (event) => {
         showPartNumbers = event.target.checked;
         applyDisplayOptions();
@@ -143,6 +144,13 @@ function paintLegal() {
         const parts = [dealerSettings.address, dealerSettings.phone].filter(Boolean);
         store.textContent = parts.join(" · ");
     }
+    const lastRow = document.getElementById("lastModifiedRow");
+    const lastBy = document.getElementById("lastModifiedBy");
+    if (lastRow && lastBy) {
+        const name = window._lastModifiedBy || "";
+        lastBy.textContent = name;
+        lastRow.style.display = name ? "" : "none";
+    }
 }
 
 function togglePreview() {
@@ -150,7 +158,7 @@ function togglePreview() {
     document.querySelector(".estimate-doc")?.classList.toggle("is-preview", previewMode);
     const btn = document.getElementById("btnPreview");
     if (btn) btn.textContent = previewMode ? "Edit" : "Preview";
-    showMessage(previewMode ? "Preview — this is how the PDF looks." : "Editing.");
+    showMessage("");
 }
 
 function applyDisplayOptions() {
@@ -255,6 +263,7 @@ async function openEstimate(id) {
     document.getElementById("estimateNo").textContent = saved.estimateNo || saved.id || "";
     jobs = Array.isArray(saved.jobs) ? saved.jobs : [];
     originalAdvisorName = saved.advisorName || "";
+    window._lastModifiedBy = saved.updatedByName || "";
     showPartNumbers = saved.showPartNumbers !== false;
     showLaborDetail = saved.showLaborDetail !== false;
     const partBox = document.getElementById("showPartNumbers");
@@ -265,6 +274,42 @@ async function openEstimate(id) {
     paintLegal();
     render();
     showMessage(`Opened. Revision ${estimateRevision}.`);
+}
+
+async function showRevisions() {
+    if (!estimateId) {
+        showMessage("Save the estimate first.");
+        return;
+    }
+    const list = document.getElementById("revisionsList");
+    if (!list) return;
+    list.innerHTML = "Loading…";
+    const revs = await listRevisions(estimateId);
+    if (!revs.length) {
+        list.innerHTML = "<span>No previous revisions.</span>";
+        return;
+    }
+    list.innerHTML = revs.map((r) => {
+        const when = r.savedAtMs ? new Date(r.savedAtMs).toLocaleString() : "";
+        return `<button type="button" data-rev="${escapeHtml(r.revision)}" style="display:block;margin:4px 0;text-align:left;">Revision ${r.revision} · ${escapeHtml(r.updatedByName || "—")} · ${escapeHtml(when)}</button>`;
+    }).join("");
+    list.querySelectorAll("[data-rev]").forEach((btn) => {
+        btn.addEventListener("click", () => loadRevision(btn.dataset.rev));
+    });
+}
+
+async function loadRevision(rev) {
+    const revs = await listRevisions(estimateId);
+    const found = revs.find((r) => String(r.revision) === String(rev));
+    if (!found) return;
+    document.getElementById("customerName").value = found.customerName || "";
+    document.getElementById("customerPhone").value = found.customerPhone || "";
+    document.getElementById("customerEmail").value = found.customerEmail || "";
+    document.getElementById("vin").value = found.vin || "";
+    document.getElementById("roNumber").value = found.roNumber || "";
+    jobs = Array.isArray(found.jobs) ? found.jobs : [];
+    render();
+    showMessage(`Loaded Revision ${rev}. Save to keep it as the current version.`);
 }
 
 function showVinChoices(matches) {
@@ -748,7 +793,13 @@ async function saveDraft() {
     const vin = String(document.getElementById("vin")?.value || "").trim();
     const ro = String(document.getElementById("roNumber")?.value || "").trim();
     if (!name && !vin && !ro) {
-        showMessage("Enter a customer name, VIN, or RO number before saving.");
+        const msg = document.getElementById("estimateMessage");
+        if (msg) {
+            msg.textContent = "Enter a customer name, VIN, or RO number before saving.";
+            msg.style.color = "#b91c1c";
+            msg.style.fontWeight = "700";
+            msg.style.fontSize = "16px";
+        }
         return;
     }
 
@@ -759,6 +810,7 @@ async function saveDraft() {
         estimateStatus = "draft";
         estimateRevision = Number(saved.revision || 1);
         originalAdvisorName = saved.advisorName || originalAdvisorName;
+        window._lastModifiedBy = saved.updatedByName || "";
         if (saved.estimateNo) document.getElementById("estimateNo").textContent = saved.estimateNo;
         paintLegal();
         showMessage(`Saved. Revision ${estimateRevision}.`);
@@ -834,7 +886,11 @@ async function printEstimate() {
 }
 
 function showMessage(text) {
-    if (messageEl) messageEl.textContent = text;
+    if (!messageEl) return;
+    messageEl.textContent = text;
+    messageEl.style.color = "";
+    messageEl.style.fontWeight = "";
+    messageEl.style.fontSize = "";
 }
 
 function money(value) {
