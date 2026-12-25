@@ -295,6 +295,31 @@ document.addEventListener("DOMContentLoaded", async () => {
     return applyPreviewLocks(ticket);
   }
 
+  keyAlreadyAtWashCheck?.addEventListener("change", async () => {
+    if (!selectedTicket) return;
+    const keyAlready = keyAlreadyAtWashCheck.checked === true;
+    if (!keyAlready) {
+      if (saveBtn) saveBtn.disabled = false;
+      setMsg("");
+      return;
+    }
+
+    // Prefer the lot selected in the panel (even if not saved yet)
+    let isRemote = selectedLotIsBlocked();
+    if (!isRemote) {
+      const blockMsg = await locationBlocksWash(selectedTicket);
+      isRemote = Boolean(blockMsg);
+    }
+
+    if (isRemote) {
+      setMsg("Update location first. Key already at wash cannot be at a remote location.", false);
+      if (saveBtn) saveBtn.disabled = true;
+    } else {
+      if (saveBtn) saveBtn.disabled = false;
+      setMsg("");
+    }
+  });
+
   waiterCheck?.addEventListener("change", async () => {
     if (!selectedTicket) return;
     const checked = waiterCheck.checked;
@@ -656,19 +681,13 @@ document.addEventListener("DOMContentLoaded", async () => {
         return;
       }
 
-      if (selectedLotIsBlocked()) {
-        setMsg("Pick an allowed lot. Remote, Annex, Service Drive, and key box are not allowed.", false);
-        paintSelectedLot();
-        if (finishBtn) finishBtn.disabled = true;
-        if (cancelBtn) cancelBtn.disabled = false;
-        return;
-      }
-
-      const blockMsg = await locationBlocksWash(freshTicket);
-      if (blockMsg || selectedLotIsBlocked()) {
-        setMsg("Update location. Remote lots are not allowed.", false);
-        if (saveBtn) saveBtn.disabled = false;
-        return;
+      if (keyAlready) {
+        const blockMsg = await locationBlocksWash(freshTicket);
+        if (blockMsg || selectedLotIsBlocked()) {
+          setMsg("Update location first. Key already at wash cannot be at a remote location.", false);
+          if (saveBtn) saveBtn.disabled = true;
+          return;
+        }
       }
 
       const waiter = isWaiterTicket(freshTicket);
