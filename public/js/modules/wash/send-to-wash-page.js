@@ -304,9 +304,15 @@ document.addEventListener("DOMContentLoaded", async () => {
       return;
     }
 
-    // Prefer the lot selected in the panel (even if not saved yet)
-    let isRemote = selectedLotIsBlocked();
-    if (!isRemote) {
+    const panelOpen = locationPanel && locationPanel.style.display !== "none";
+    const selectedLot = String(locationLotSelect?.value || "").trim();
+
+    let isRemote = false;
+    if (panelOpen && selectedLot) {
+      // Use the lot selected in the panel (even if not saved yet)
+      isRemote = selectedLotIsBlocked();
+    } else {
+      // Fall back to the actual RO location
       const blockMsg = await locationBlocksWash(selectedTicket);
       isRemote = Boolean(blockMsg);
     }
