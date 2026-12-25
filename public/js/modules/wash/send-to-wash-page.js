@@ -263,13 +263,13 @@ document.addEventListener("DOMContentLoaded", async () => {
       pLocation.style.padding = "4px 8px";
       pLocation.style.borderRadius = "6px";
       if (finishBtn) finishBtn.disabled = true;
-      if (finishMode) setMsg("Pick a non-remote lot.", false);
+      setMsg("Pick a non-remote lot.", false);
     } else {
       pLocation.style.background = "#bbf7d0";
       pLocation.style.padding = "4px 8px";
       pLocation.style.borderRadius = "6px";
       if (finishBtn) finishBtn.disabled = false;
-      if (finishMode) setMsg("");
+      setMsg("");
     }
   }
 
@@ -564,13 +564,13 @@ document.addEventListener("DOMContentLoaded", async () => {
       pLocation.style.padding = "4px 8px";
       pLocation.style.borderRadius = "6px";
       if (finishBtn) finishBtn.disabled = true;
-      if (finishMode) setMsg("Update location. " + blockMsg, false);
+      setMsg("Update location. " + blockMsg, false);
     } else {
       pLocation.style.background = "#bbf7d0";
       pLocation.style.padding = "4px 8px";
       pLocation.style.borderRadius = "6px";
       if (finishBtn) finishBtn.disabled = false;
-      if (finishMode) setMsg("");
+      setMsg("");
     }
   }
 
