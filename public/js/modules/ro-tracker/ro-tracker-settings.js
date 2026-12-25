@@ -100,9 +100,11 @@ export async function saveROTrackerColumnSettings(visibleColumnKeys = []) {
 }
 
 export function getColumnsByKeys(keys = []) {
-  const keySet = new Set(keys);
-
-  return RO_TRACKER_COLUMNS.filter((column) =>
-    keySet.has(column.key)
+  const columnMap = new Map(
+    RO_TRACKER_COLUMNS.map((column) => [column.key, column])
   );
+
+  return keys
+    .map((key) => columnMap.get(key))
+    .filter(Boolean);
 }

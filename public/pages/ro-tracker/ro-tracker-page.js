@@ -393,8 +393,9 @@ function buildColumns() {
     const th = document.createElement("th");
 
     th.dataset.colKey = column.key;
-    th.style.cursor = "pointer";
-    th.title = "Click to sort";
+    th.draggable = true;
+    th.style.cursor = "grab";
+    th.title = "Drag to reorder. Click to sort.";
 
     const label = document.createElement("span");
     label.textContent = column.label;
@@ -415,8 +416,55 @@ function buildColumns() {
       renderRows(getCurrentRows());
     });
 
-    const columnClass = getROTrackerColumnClass(column.key);
+    th.addEventListener("dragstart", (event) => {
+      event.dataTransfer.setData("text/plain", column.key);
+      event.dataTransfer.effectAllowed = "move";
+      th.style.opacity = "0.5";
+    });
 
+    th.addEventListener("dragend", () => {
+      th.style.opacity = "";
+    });
+
+    th.addEventListener("dragover", (event) => {
+      event.preventDefault();
+      event.dataTransfer.dropEffect = "move";
+      th.style.outline = "2px solid #1E40AF";
+    });
+
+    th.addEventListener("dragleave", () => {
+      th.style.outline = "";
+    });
+
+    th.addEventListener("drop", async (event) => {
+      event.preventDefault();
+      th.style.outline = "";
+
+      const draggedKey = event.dataTransfer.getData("text/plain");
+      if (!draggedKey || draggedKey === column.key) return;
+
+      const keys = [...visibleColumnKeys];
+      const from = keys.indexOf(draggedKey);
+      const to = keys.indexOf(column.key);
+      if (from < 0 || to < 0) return;
+
+      keys.splice(from, 1);
+      keys.splice(to, 0, draggedKey);
+
+      visibleColumnKeys = keys;
+      visibleColumns = getColumnsByKeys(visibleColumnKeys);
+
+      try {
+        await saveROTrackerColumnSettings(visibleColumnKeys);
+      } catch (err) {
+        console.error("Could not save column order", err);
+      }
+
+      buildColumns();
+      renderRows(getCurrentRows());
+    });
+
+    const columnClass = getROTrackerColumnClass(column.key);
     if (columnClass) {
       th.classList.add(columnClass);
     }
