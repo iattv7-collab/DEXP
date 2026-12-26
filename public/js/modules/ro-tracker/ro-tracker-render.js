@@ -106,10 +106,14 @@ function buildLocationCell(ro) {
   td.textContent = location;
 
   const status = String(ro.washStatus || "").toLowerCase();
+  const activeType = String(ro.activeRequestType || "").trim().toLowerCase();
   let label = "";
   let atMs = 0;
 
-  if (status === "pending" || status === "rewash_requested" || status === "queued") {
+  if (activeType === "move-to-wash") {
+    label = "Key→wash";
+    atMs = Number(ro.activeRequestCreatedAtMs || 0);
+  } else if (status === "pending" || status === "rewash_requested" || status === "queued") {
     label = "Key at wash";
     atMs = Number(ro.washQueuedAtMs || 0);
   } else if (status === "washing") {

@@ -848,7 +848,21 @@ document.addEventListener("DOMContentLoaded", async () => {
       if (!Object.keys(groupedLocations).length) {
         await loadLocationCatalog();
       }
-      if (locationPanel) locationPanel.style.display = "block";
+
+      // Keep panel collapsed by default
+      if (locationPanel) locationPanel.style.display = "none";
+
+      // Preload current area and lot (so it is ready when expanded)
+      const currentArea = String(ticket.currentLocationArea || "").trim();
+      const currentLot = String(ticket.currentLocation || ticket.location || "").trim();
+      if (currentArea && locationAreaSelect) {
+        locationAreaSelect.value = currentArea;
+        populateLotSelect();
+        if (currentLot && locationLotSelect) {
+          locationLotSelect.value = currentLot;
+        }
+      }
+      paintSelectedLot();
 
       const blockMsg = await locationBlocksWash(ticket);
       if (blockMsg) {
