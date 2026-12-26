@@ -263,12 +263,14 @@ document.addEventListener("DOMContentLoaded", async () => {
       pLocation.style.padding = "4px 8px";
       pLocation.style.borderRadius = "6px";
       if (finishBtn) finishBtn.disabled = true;
+      if (saveBtn) saveBtn.disabled = true;
       setMsg("Pick a non-remote lot.", false);
     } else {
       pLocation.style.background = "#bbf7d0";
       pLocation.style.padding = "4px 8px";
       pLocation.style.borderRadius = "6px";
       if (finishBtn) finishBtn.disabled = false;
+      if (saveBtn) saveBtn.disabled = false;
       setMsg("");
     }
   }
