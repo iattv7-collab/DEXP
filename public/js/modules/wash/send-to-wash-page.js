@@ -257,14 +257,15 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   function paintSelectedLot() {
     if (!pLocation) return;
+    const lot = String(locationLotSelect?.value || "").trim();
     const blocked = selectedLotIsBlocked();
-    if (blocked) {
+    if (!lot || blocked) {
       pLocation.style.background = "#fee2e2";
       pLocation.style.padding = "4px 8px";
       pLocation.style.borderRadius = "6px";
       if (finishBtn) finishBtn.disabled = true;
       if (saveBtn) saveBtn.disabled = true;
-      setMsg("Pick a non-remote lot.", false);
+      setMsg(blocked ? "Pick a non-remote lot." : "Select a lot.", false);
     } else {
       pLocation.style.background = "#bbf7d0";
       pLocation.style.padding = "4px 8px";
