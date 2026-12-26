@@ -530,7 +530,16 @@ document.addEventListener("DOMContentLoaded", async () => {
     return ticket.id;
   }
 
+
   findBtn.addEventListener("click", findTicket);
+
+  // Auto-load if opened from RO Tracker Actions with ?tag=
+  const urlParams = new URLSearchParams(window.location.search);
+  const preTag = String(urlParams.get("tag") || "").trim();
+  if (preTag && searchInputEl) {
+    searchInputEl.value = preTag;
+    findTicket();
+  }
 
   searchInputEl.addEventListener("keydown", async (event) => {
     if (event.key === "Enter") {

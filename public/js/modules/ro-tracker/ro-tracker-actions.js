@@ -339,6 +339,51 @@ async function handleButtonClick(button, getROById) {
 
   if (!roId || !action || !ro) return;
 
+  if (action === "sendToWash") {
+    const tag = String(ro.tagNumber || ro.tag || "").trim();
+    const roNum = String(ro.roNumber || ro.ro || "").trim();
+
+    try {
+      const types = await getActiveRequestTypes();
+      const washType = types.find(
+        (item) => String(item.requestType || "").trim() === "move-to-wash",
+      );
+
+      if (!washType?.targetGroupId) {
+        alert("Move to Wash request type is not set.");
+        return;
+      }
+
+      await createRequest({
+        roId: ro.id || roId,
+        roNumber: roNum,
+        tagNumber: tag,
+        requestType: washType.requestType,
+        sourceModule: "ro-tracker",
+        targetGroupId: washType.targetGroupId,
+        targetGroupName: washType.targetGroupName || "",
+        title: washType.name || "Move to Wash",
+        message: `Tag ${tag} — take key to wash`,
+        route: "/pages/send-to-wash/send-to-wash.html",
+      });
+
+      alert(`Request sent for tag ${tag}.`);
+    } catch (err) {
+      console.error(err);
+      alert(err?.message || "Could not send to wash.");
+    }
+    return;
+  }
+
+  if (action === "sendToWash") {
+    const tag = String(ro.tagNumber || ro.tag || "").trim();
+    const url = tag
+      ? `/pages/send-to-wash/send-to-wash.html?tag=${encodeURIComponent(tag)}`
+      : "/pages/send-to-wash/send-to-wash.html";
+    window.location.href = url;
+    return;
+  }
+
   if (action === "needBy") {
     const currentMs = Number(ro.washNeedByAtMs || 0) || null;
 

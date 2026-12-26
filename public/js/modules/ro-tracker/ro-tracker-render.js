@@ -352,6 +352,7 @@ function buildActionsMenuCell(ro) {
   const isWashed = washStatus === "washed";
 
   const items = [
+    ["sendToWash", "Send to Wash"],
     ["requestQc", "Request QC"],
     ["noQc", "No QC"],
   ];
