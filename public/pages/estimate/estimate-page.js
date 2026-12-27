@@ -81,7 +81,7 @@ async function init() {
     document.getElementById("estimateNo").textContent = "New";
 
     document.getElementById("btnAddJob")?.addEventListener("click", () => addJob());
-    document.getElementById("btnCancel")?.addEventListener("click", () => {
+    document.getElementById("btnBack")?.addEventListener("click", () => {
         skipLeaveSave = true;
         dirty = false;
         window.location.href = "/pages/dashboard/index.html";
@@ -148,6 +148,7 @@ async function init() {
     vinInput?.addEventListener("blur", lookupVIN);
     addJob();
     wireEstimateSearch();
+    syncRevisionButton();
 }
 
 async function loadDealerSettings() {
@@ -344,6 +345,7 @@ async function openEstimate(id) {
     applyDisplayOptions();
     paintLegal();
     render();
+    syncRevisionButton();
     showMessage(`Opened. Revision ${estimateRevision}.`);
 }
 
@@ -889,6 +891,7 @@ async function saveDraft() {
         window._lastModifiedBy = saved.updatedByName || "";
         if (saved.estimateNo) document.getElementById("estimateNo").textContent = saved.estimateNo;
         paintLegal();
+        syncRevisionButton();
         showMessage(`Saved. Revision ${estimateRevision}.`);
         dirty = false;
     } catch (err) {
@@ -1192,6 +1195,17 @@ function showMessage(text) {
     messageEl.style.color = "";
     messageEl.style.fontWeight = "";
     messageEl.style.fontSize = "";
+}
+
+function syncRevisionButton() {
+    const btn = document.getElementById("btnRevisions");
+    if (!btn) return;
+    const show = estimateRevision > 1;
+    btn.style.display = show ? "" : "none";
+    if (!show) {
+        const list = document.getElementById("revisionsList");
+        if (list) list.innerHTML = "";
+    }
 }
 
 function money(value) {
