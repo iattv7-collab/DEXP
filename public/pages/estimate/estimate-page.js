@@ -85,12 +85,22 @@ async function init() {
     });
     document.getElementById("btnSaveDraft")?.addEventListener("click", saveDraft);
     document.getElementById("btnPreview")?.addEventListener("click", togglePreview);
-    document.getElementById("btnPrint")?.addEventListener("click", () => {
-  const node = document.querySelector(".estimate-doc");
-  if (node && !node.classList.contains("is-preview")) {
-    node.classList.add("is-preview");
+    document.getElementById("btnPrint")?.addEventListener("click", async () => {
+  showMessage("Building print…");
+  const pdfDoc = await buildEstimatePdf();
+  if (!pdfDoc) {
+    showMessage("Could not build print.");
+    return;
   }
-  window.print();
+  const blob = pdfDoc.output("blob");
+  const url = URL.createObjectURL(blob);
+  const win = window.open(url);
+  if (win) {
+    win.onload = () => {
+      setTimeout(() => win.print(), 300);
+    };
+  }
+  showMessage("");
 });
     document.getElementById("btnDownload")?.addEventListener("click", downloadEstimate);
     document.getElementById("btnDelete")?.addEventListener("click", deleteCurrent);
@@ -413,6 +423,11 @@ function addJob() {
         sourceName: "",
     });
     render();
+    const jobCards = document.querySelectorAll(".estimate-job");
+    const last = jobCards[jobCards.length - 1];
+    if (last) {
+        last.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
 }
 
 function render() {

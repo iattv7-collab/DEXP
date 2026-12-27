@@ -1,5 +1,9 @@
 /* public/css/modules/estimate.css */
 
+body {
+  padding-bottom: 120px;
+}
+
 .estimate-doc {
   width: 820px;
   max-width: 100%;
@@ -262,6 +266,7 @@
 
   body {
     background: #fff;
+    padding-bottom: 0;
   }
 
   #appHeader,
@@ -289,7 +294,6 @@
     border: 0;
   }
 
-  /* Keep each job and each table row together so we don't leave one line alone */
   .estimate-job {
     break-inside: avoid;
     page-break-inside: avoid;
@@ -383,8 +387,6 @@
   background: transparent;
 }
 
-/* Preview looks like letter pages with visible breaks */
-
 .estimate-doc.is-preview .estimate-source-btn,
 .estimate-doc.is-preview .estimate-plus,
 .estimate-doc.is-preview .estimate-add-job,
@@ -435,14 +437,14 @@
 .estimate-pdf-preview {
   width: 820px;
   max-width: 100%;
-  margin: 18px auto 90px;
+  margin: 18px auto;
   background: #fff;
   box-shadow: 0 2px 12px rgba(0, 0, 0, 0.12);
 }
 
 .estimate-pdf-preview iframe {
   width: 100%;
-  height: 85vh;
+  height: 80vh;
   border: 0;
   display: block;
 }
