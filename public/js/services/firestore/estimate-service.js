@@ -5,6 +5,7 @@ import {
   getDoc,
   getDocs,
   setDoc,
+  deleteDoc,
   collection,
   query,
   where,
@@ -135,4 +136,24 @@ export async function listRevisions(estimateId) {
   return snap.docs
     .map((d) => d.data())
     .sort((a, b) => Number(b.revision || 0) - Number(a.revision || 0));
+}
+
+export async function deleteEstimate(id) {
+  if (!id) return;
+  const session = getSession();
+  if (!session?.dealerId) throw new Error("Missing dealer session.");
+
+  const ref = doc(db, COLLECTION, id);
+  const snap = await getDoc(ref);
+  if (!snap.exists()) return;
+  if (snap.data()?.dealerId !== session.dealerId) {
+    throw new Error("Not your dealer.");
+  }
+
+  const revs = await getDocs(collection(db, COLLECTION, id, "revisions"));
+  for (const rev of revs.docs) {
+    await deleteDoc(rev.ref);
+  }
+
+  await deleteDoc(ref);
 }

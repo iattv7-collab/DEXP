@@ -3,7 +3,7 @@
 import { protectRoute } from "/js/core/router.js";
 import { renderAppHeader } from "/js/shared/app-header.js";
 import { getSession } from "/js/core/session.js";
-import { saveEstimateDraft, listEstimates, getEstimate, listRevisions } from "/js/services/firestore/estimate-service.js";
+import { saveEstimateDraft, listEstimates, getEstimate, listRevisions, deleteEstimate } from "/js/services/firestore/estimate-service.js";
 import { db } from "/js/services/firebase/firestore.js";
 import { doc, getDoc } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 import { findROByNumber, findROsByVin } from "/js/services/firestore/ros-service.js";
@@ -76,6 +76,8 @@ async function init() {
     document.getElementById("btnSaveDraft")?.addEventListener("click", saveDraft);
     document.getElementById("btnPreview")?.addEventListener("click", togglePreview);
     document.getElementById("btnPrint")?.addEventListener("click", printEstimate);
+    document.getElementById("btnDownload")?.addEventListener("click", downloadEstimate);
+    document.getElementById("btnDelete")?.addEventListener("click", deleteCurrent);
     document.getElementById("btnRevisions")?.addEventListener("click", showRevisions);
     document.getElementById("showPartNumbers")?.addEventListener("change", (event) => {
         showPartNumbers = event.target.checked;
@@ -829,60 +831,161 @@ function firstPartProblem() {
     return "";
 }
 
-async function printEstimate() {
-    const { jsPDF } = await import("https://cdn.jsdelivr.net/npm/jspdf@2.5.2/+esm");
-    const html2canvas = (await import("https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/+esm")).default;
-    const node = document.querySelector(".estimate-doc");
-    if (!node) return;
-    const wasPreview = node.classList.contains("is-preview");
-    if (!wasPreview) node.classList.add("is-preview");
+async function buildEstimatePdf() {
+  const { jsPDF } = await import("https://cdn.jsdelivr.net/npm/jspdf@2.5.2/+esm");
+  const html2canvas = (await import("https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/+esm")).default;
+  const node = document.querySelector(".estimate-doc");
+  if (!node) return null;
 
-    node.querySelectorAll('[data-entry="laborDescription"]').forEach((input) => {
-        const full = document.createElement("div");
-        full.className = "labor-full";
-        full.textContent = input.value || "";
-        input.replaceWith(full);
-    });
-    await new Promise((resolve) => requestAnimationFrame(resolve));
+  const wasPreview = node.classList.contains("is-preview");
+  if (!wasPreview) node.classList.add("is-preview");
 
-    const hidden = node.querySelectorAll(".estimate-doc-actions, .estimate-source-btn, .estimate-plus, .estimate-add-job, #estimateMessage, button");
-    hidden.forEach((el) => { el.dataset.was = el.style.display; el.style.display = "none"; });
+  node.querySelectorAll('[data-entry="laborDescription"]').forEach((input) => {
+    const full = document.createElement("div");
+    full.className = "labor-full";
+    full.textContent = input.value || "";
+    input.replaceWith(full);
+  });
+  await new Promise((resolve) => requestAnimationFrame(resolve));
 
-    const canvas = await html2canvas(node, { scale: 2, backgroundColor: "#ffffff" });
-    hidden.forEach((el) => { el.style.display = el.dataset.was || ""; });
-    if (!wasPreview) node.classList.remove("is-preview");
+  const hidden = node.querySelectorAll(".estimate-doc-actions, .estimate-source-btn, .estimate-plus, .estimate-add-job, #estimateMessage, button");
+  hidden.forEach((el) => { el.dataset.was = el.style.display; el.style.display = "none"; });
 
-    const doc = new jsPDF("p", "pt", "letter");
-    const pageWidth = doc.internal.pageSize.getWidth();
-    const pageHeight = doc.internal.pageSize.getHeight();
-    const imgWidth = pageWidth - 40;
-    const imgHeight = canvas.height * imgWidth / canvas.width;
-    const img = canvas.toDataURL("image/png");
+  const canvas = await html2canvas(node, { scale: 2, backgroundColor: "#ffffff" });
+  hidden.forEach((el) => { el.style.display = el.dataset.was || ""; });
+  if (!wasPreview) node.classList.remove("is-preview");
 
-    let left = imgHeight;
-    let position = 20;
+  const doc = new jsPDF("p", "pt", "letter");
+  const pageWidth = doc.internal.pageSize.getWidth();
+  const pageHeight = doc.internal.pageSize.getHeight();
+  const imgWidth = pageWidth - 40;
+  const imgHeight = canvas.height * imgWidth / canvas.width;
+  const img = canvas.toDataURL("image/png");
+
+  let left = imgHeight;
+  let position = 20;
+  doc.addImage(img, "PNG", 20, position, imgWidth, imgHeight);
+  left -= pageHeight;
+  while (left > 0) {
+    position = left - imgHeight + 20;
+    doc.addPage();
     doc.addImage(img, "PNG", 20, position, imgWidth, imgHeight);
     left -= pageHeight;
-    while (left > 0) {
-        position = left - imgHeight + 20;
-        doc.addPage();
-        doc.addImage(img, "PNG", 20, position, imgWidth, imgHeight);
-        left -= pageHeight;
-    }
+  }
 
-    const blob = doc.output("blob");
-    const file = new File([blob], `estimate-${estimateId || "draft"}.pdf`, { type: "application/pdf" });
-    const canShare = navigator.share && navigator.canShare?.({ files: [file] });
-    if (canShare) {
-        try {
-            await navigator.share({ files: [file], title: "Estimate" });
-            return;
-        } catch (err) {
-            if (err?.name === "AbortError") return;
-        }
+  render();
+  return doc;
+}
+
+async function printEstimate() {
+  const { jsPDF } = await import("https://cdn.jsdelivr.net/npm/jspdf@2.5.2/+esm");
+  const html2canvas = (await import("https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/+esm")).default;
+  const node = document.querySelector(".estimate-doc");
+  if (!node) return;
+
+  const wasPreview = node.classList.contains("is-preview");
+  if (!wasPreview) node.classList.add("is-preview");
+
+  // Replace labor inputs with plain text so the full description is captured
+  const laborInputs = [...node.querySelectorAll('[data-entry="laborDescription"]')];
+  laborInputs.forEach((input) => {
+    const full = document.createElement("div");
+    full.className = "labor-full";
+    full.textContent = input.value || "";
+    input.replaceWith(full);
+  });
+
+  await new Promise((resolve) => requestAnimationFrame(resolve));
+
+  const hidden = node.querySelectorAll(
+    ".estimate-doc-actions, .estimate-source-btn, .estimate-plus, .estimate-add-job, #estimateMessage, button"
+  );
+  const restore = [];
+  hidden.forEach((el) => {
+    restore.push({ el, display: el.style.display });
+    el.style.display = "none";
+  });
+
+  // Capture the full document
+  const canvas = await html2canvas(node, {
+    scale: 2,
+    backgroundColor: "#ffffff",
+    useCORS: true,
+    logging: false,
+    scrollY: -window.scrollY,
+  });
+
+  // Restore UI
+  restore.forEach(({ el, display }) => {
+    el.style.display = display || "";
+  });
+  if (!wasPreview) node.classList.remove("is-preview");
+  // Re-render to put the labor inputs back
+  render();
+
+  const pdf = new jsPDF("p", "pt", "letter");
+  const pageWidth = pdf.internal.pageSize.getWidth();
+  const pageHeight = pdf.internal.pageSize.getHeight();
+  const margin = 24;
+  const imgWidth = pageWidth - margin * 2;
+  const imgHeight = (canvas.height * imgWidth) / canvas.width;
+  const imgData = canvas.toDataURL("image/png");
+
+  let heightLeft = imgHeight;
+  let position = margin;
+
+  pdf.addImage(imgData, "PNG", margin, position, imgWidth, imgHeight);
+  heightLeft -= pageHeight - margin;
+
+  while (heightLeft > 0) {
+    position = heightLeft - imgHeight + margin;
+    pdf.addPage();
+    pdf.addImage(imgData, "PNG", margin, position, imgWidth, imgHeight);
+    heightLeft -= pageHeight;
+  }
+
+  const blob = pdf.output("blob");
+  const file = new File([blob], `estimate-${estimateId || "draft"}.pdf`, {
+    type: "application/pdf",
+  });
+
+  const canShare = navigator.share && navigator.canShare?.({ files: [file] });
+  if (canShare) {
+    try {
+      await navigator.share({ files: [file], title: "Estimate" });
+      return;
+    } catch (err) {
+      if (err?.name === "AbortError") return;
     }
-    doc.save(file.name);
-    render();
+  }
+
+  pdf.save(file.name);
+}
+
+async function downloadEstimate() {
+  const doc = await buildEstimatePdf();
+  if (!doc) return;
+  const name = document.getElementById("estimateNo")?.textContent || estimateId || "draft";
+  doc.save(`estimate-${name}.pdf`);
+}
+
+async function deleteCurrent() {
+  if (!estimateId) {
+    showMessage("Save the estimate first.");
+    return;
+  }
+  const ok = confirm("Delete this estimate? This cannot be undone.");
+  if (!ok) return;
+
+  try {
+    await deleteEstimate(estimateId);
+    showMessage("Deleted.");
+    setTimeout(() => {
+      window.location.href = "/pages/dashboard/index.html";
+    }, 600);
+  } catch (err) {
+    showMessage(err.message || "Could not delete.");
+  }
 }
 
 function showMessage(text) {
