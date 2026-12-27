@@ -197,6 +197,19 @@ function initializeScannerRO() {
       await takeRoPhotoWithNativeCamera();
     } catch (error) {
       console.error("Native RO camera failed:", error);
+
+      // User pressed Back / Cancel on the camera — go to dashboard
+      const msg = String(error?.message || "").toLowerCase();
+      const isCancel =
+        msg.includes("cancel") ||
+        msg.includes("canceled") ||
+        error?.code === "OS-PLUG-CAMR-0006";
+
+      if (isCancel) {
+        window.location.href = "/pages/dashboard/index.html";
+        return;
+      }
+
       showMessage(
         error?.message
           ? `Camera error. ${error.message}`
