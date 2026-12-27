@@ -103,25 +103,47 @@ function buildLocationCell(ro) {
   const td = document.createElement("td");
 
   const location = String(ro.currentLocation || ro.location || "").trim();
-  td.textContent = location;
+  if (location) {
+    const place = document.createElement("span");
+    place.textContent = location;
+    const movedAt = Number(ro.locationUpdatedAt || 0);
+    const movedBy = String(ro.locationUpdatedByName || "").trim();
+    if (movedAt) {
+      const stamp = formatNoYearDateTime(movedAt);
+      place.title = movedBy
+        ? `Location updated at ${stamp} by ${movedBy}`
+        : `Location updated at ${stamp}`;
+    }
+    td.appendChild(place);
+  }
 
   const status = String(ro.washStatus || "").toLowerCase();
   const activeType = String(ro.activeRequestType || "").trim().toLowerCase();
   let label = "";
   let atMs = 0;
 
+  let hint = "";
+
   if (activeType === "move-to-wash") {
     label = "Key→wash";
     atMs = Number(ro.activeRequestCreatedAtMs || 0);
-  } else if (status === "pending" || status === "rewash_requested" || status === "queued") {
+    hint = "Key on the way to wash";
+  } else if (status === "rewash_requested") {
+    label = "Key at wash";
+    atMs = Number(ro.rewashRequestedAtMs || ro.washQueuedAtMs || 0);
+    hint = "Rewash requested";
+  } else if (status === "pending" || status === "queued") {
     label = "Key at wash";
     atMs = Number(ro.washQueuedAtMs || 0);
+    hint = "Key at wash";
   } else if (status === "washing") {
     label = "Washing";
     atMs = Number(ro.washingStartedAtMs || 0);
+    hint = "Wash started";
   } else if (status === "washed") {
     label = "Washed";
     atMs = Number(ro.washedAtMs || 0);
+    hint = "Wash completed";
   }
 
   if (label) {
@@ -132,7 +154,7 @@ function buildLocationCell(ro) {
     const span = document.createElement("span");
     span.textContent = label;
     if (atMs) {
-      span.title = formatNoYearDateTime(atMs);
+      span.title = `${hint} at ${formatNoYearDateTime(atMs)}`;
     }
     td.appendChild(span);
   }
@@ -356,17 +378,13 @@ function buildActionsMenuCell(ro) {
   const isWashed = washStatus === "washed";
 
   const items = [
-    ["sendToWash", "Send to Wash"],
+    ["sendToWash", isWashed ? "Rewash" : "Send to Wash"],
     ["requestQc", "Request QC"],
     ["noQc", "No QC"],
   ];
 
   if (keyAtWash) {
     items.unshift(["needBy", "Need By"]);
-  }
-
-  if (isWashed) {
-    items.push(["requestRewash", "Request Rewash"]);
   }
 
   items.forEach(([action, label]) => {

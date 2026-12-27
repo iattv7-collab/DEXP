@@ -485,18 +485,33 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
 
     const nowMs = Date.now();
+    const rewash = washStatusOf(ticket) === "washed";
 
     await updateDoc(doc(db, "ros", ticket.id), {
       customerWaiting: waiter,
       isWaiter: waiter,
       washNotes: notes,
-      washStatus: "pending",
+      washStatus: rewash ? "rewash_requested" : "pending",
       washQueuedAt: serverTimestamp(),
       washQueuedAtMs: nowMs,
       washQueuedBy: user.uid,
       washQueuedByName: clean(user.displayName || user.email || ""),
-      priorityType: waiter ? "waiter" : "normal",
+      priorityType: rewash ? "rewash" : (waiter ? "waiter" : "normal"),
+      isRewashCycle: rewash,
+      rewashRequestedAtMs: rewash ? nowMs : null,
+      rewashRequestedBy: rewash ? user.uid : null,
       washWaiterAtMs: waiter ? nowMs : null,
+      ...(rewash
+        ? {
+            needByAtMs: null,
+            needBySetBy: null,
+            needBySlotEndMs: null,
+            washNeedByAtMs: null,
+            washingStartedAt: null,
+            washingStartedAtMs: null,
+            washingStartedBy: null,
+          }
+        : {}),
       updatedAt: serverTimestamp(),
 
       updatedByUid: user.uid,
@@ -505,7 +520,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
       washEvents: arrayUnion(
         makeWashEvent({
-          type: "wash_queued",
+          type: rewash ? "rewash_requested" : "wash_queued",
           user,
         }),
       ),
@@ -523,7 +538,17 @@ document.addEventListener("DOMContentLoaded", async () => {
         "washQueuedBy",
         "washQueuedByName",
         "priorityType",
+        "isRewashCycle",
+        "rewashRequestedAtMs",
+        "rewashRequestedBy",
         "washWaiterAtMs",
+        "needByAtMs",
+        "needBySetBy",
+        "needBySlotEndMs",
+        "washNeedByAtMs",
+        "washingStartedAt",
+        "washingStartedAtMs",
+        "washingStartedBy",
       ],
     });
 
@@ -624,6 +649,9 @@ document.addEventListener("DOMContentLoaded", async () => {
       location: lot,
       currentLocationArea: area || "",
       blockedByTag: "",
+      locationUpdatedAt: Date.now(),
+      locationUpdatedByUid: user.uid,
+      locationUpdatedByName: clean(user.displayName || user.email || ""),
       updatedAt: serverTimestamp(),
       updatedByUid: user.uid,
       updatedByName: clean(user.displayName || ""),

@@ -342,6 +342,12 @@ async function handleButtonClick(button, getROById) {
   if (action === "sendToWash") {
     const tag = String(ro.tagNumber || ro.tag || "").trim();
     const roNum = String(ro.roNumber || ro.ro || "").trim();
+    const washStatus = String(ro.washStatus || "").trim().toLowerCase();
+
+    if (["queued", "pending", "rewash_requested", "washing"].includes(washStatus)) {
+      alert("This ticket is already in the Wash queue.");
+      return;
+    }
 
     try {
       const types = await getActiveRequestTypes();
@@ -367,7 +373,8 @@ async function handleButtonClick(button, getROById) {
         route: "/pages/send-to-wash/send-to-wash.html",
       });
 
-      alert(`Request sent for tag ${tag}.`);
+      const washed = String(ro.washStatus || "").trim().toLowerCase() === "washed";
+      alert(washed ? `Rewash requested for tag ${tag}.` : `Request sent for tag ${tag}.`);
     } catch (err) {
       console.error(err);
       alert(err?.message || "Could not send to wash.");

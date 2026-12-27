@@ -160,6 +160,8 @@ export async function updateROLocation(roId, updates = {}, options = {}) {
     currentLocation: updates.currentLocation || updates[ROS_FIELDS.currentLocation] || "",
     currentLocationArea: updates.currentLocationArea || "",
     locationUpdatedAt: updates.locationUpdatedAt || Date.now(),
+    locationUpdatedByUid: session.uid || "",
+    locationUpdatedByName: session.displayName || session.email || "",
     [ROS_FIELDS.updatedBy]: session.uid,
     [ROS_FIELDS.updatedAt]: serverTimestamp(),
   };
@@ -200,6 +202,15 @@ export async function updateRO(roId, updates = {}, options = {}) {
     [ROS_FIELDS.updatedBy]: session.uid,
     [ROS_FIELDS.updatedAt]: serverTimestamp(),
   };
+
+  if (
+    Object.prototype.hasOwnProperty.call(updates, "currentLocation") ||
+    Object.prototype.hasOwnProperty.call(updates, ROS_FIELDS.currentLocation)
+  ) {
+    updateData.locationUpdatedAt = updates.locationUpdatedAt || Date.now();
+    updateData.locationUpdatedByUid = session.uid || "";
+    updateData.locationUpdatedByName = session.displayName || session.email || "";
+  }
 
   await updateDoc(roRef, updateData);
 
