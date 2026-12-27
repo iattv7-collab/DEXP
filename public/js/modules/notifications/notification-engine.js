@@ -750,7 +750,7 @@ function renderDesktopPopups(notifications = []) {
           ? `<button type="button" class="dexp-notification-open" data-popup-open-id="${escapeHtml(item.id)}">Open</button>`
           : ""
         }
-          <button type="button" class="dexp-notification-open" data-popup-dismiss-id="${escapeHtml(item.id)}" style="margin-left:8px;">${String(item.eventType || "").trim() === "waiter_alert" ? "OK" : "Hide"}</button>
+          <button type="button" class="dexp-notification-open" data-popup-dismiss-id="${escapeHtml(item.id)}" style="margin-left:8px;">${["waiter_alert", "appointment_arrived"].includes(String(item.eventType || "").trim()) ? "OK" : "Hide"}</button>
         </div>
       </div>
     `,
@@ -921,12 +921,12 @@ function renderNotificationCard(item) {
             </div>
           `
       : isOpened
-      ? `
+        ? `
             <div class="dexp-notification-opened-label">
               Opened by ${escapeHtml(openedByName)}
             </div>
           `
-      : ""
+        : ""
     }
 
       <div class="dexp-notification-actions">
@@ -957,14 +957,14 @@ function renderNotificationCard(item) {
       : ""
     }
 
-        ${eventType === "waiter_alert"
+        ${showDismiss
       ? `
               <button
                 type="button"
                 class="dexp-notification-open"
                 data-dismiss-notification-id="${item.id}"
               >
-                OK
+                ${eventType === "waiter_alert" ? "OK" : "Dismiss"}
               </button>
             `
       : ""
