@@ -7,9 +7,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Estimate</title>
   <link rel="stylesheet" href="/css/core/base.css" />
-  <link rel="stylesheet" href="/css/modules/estimate.css?v=27" />
+  <link rel="stylesheet" href="/css/modules/estimate.css?v=29" />
 </head>
 
+<body>
   <div id="laborModal" class="estimate-modal hidden">
     <div class="estimate-modal-card">
       <div class="estimate-modal-title">Labor description</div>
@@ -21,21 +22,22 @@
     </div>
   </div>
 
-<body>
   <div id="appHeader"></div>
-<div id="estimateSearch" class="estimate-saved">
-  <input id="estimateSearchInput" type="text" placeholder="Search name, RO, or VIN" />
-  <button id="estimateSearchButton" type="button">Search</button>
-  <div id="estimateSearchResults"></div>
-</div>
-  <main class="page-shell"></main>
+
+  <div id="estimateSearch" class="estimate-saved">
+    <input id="estimateSearchInput" type="text" placeholder="Search name, RO, or VIN" />
+    <button id="estimateSearchButton" type="button">Search</button>
+    <div id="estimateSearchResults"></div>
+  </div>
+
+  <main class="page-shell">
     <section class="estimate-doc">
       <header class="estimate-doc-head">
         <div>
           <div id="dealerName" class="estimate-dealer">Porsche West Broward</div>
           <div id="dealerStore" class="estimate-store"></div>
         </div>
-          <div class="estimate-doc-meta">
+        <div class="estimate-doc-meta">
           <div>Estimate <strong id="estimateNo"></strong></div>
           <div>Date <strong id="estimateDate"></strong></div>
         </div>
@@ -88,9 +90,9 @@
       </div>
       <p id="estimateLegal" class="estimate-legal"></p>
       <p id="estimateWarranty" class="estimate-legal" style="display:none;"></p>
-
     </section>
-    <div class="estimate-doc-actions" style="width:820px;max-width:100%;margin:12px auto;">
+
+    <div class="estimate-doc-actions">
       <button id="btnSaveDraft" type="button">Save</button>
       <button id="btnPreview" type="button">Preview</button>
       <button id="btnPrint" type="button">Print</button>
@@ -99,14 +101,16 @@
       <button id="btnDelete" type="button">Delete</button>
       <button id="btnRevisions" type="button">Revisions</button>
     </div>
-    <div id="revisionsList" style="width:820px;max-width:100%;margin:8px auto;"></div>
-    <div id="estimateMessage" class="page-message" style="width:820px;max-width:100%;margin:8px auto;"></div>
+
+    <div id="revisionsList"></div>
+    <div id="estimateMessage" class="page-message"></div>
+
     <div id="estimatePdfPreview" class="estimate-pdf-preview" style="display:none;">
       <iframe id="estimatePdfFrame" title="Estimate PDF preview"></iframe>
     </div>
   </main>
 
   <script type="module" src="/js/core/app.js"></script>
-  <script type="module" src="/pages/estimate/estimate-page.js?v=40"></script>
+  <script type="module" src="/pages/estimate/estimate-page.js?v=43"></script>
 </body>
 </html>

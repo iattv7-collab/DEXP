@@ -21,6 +21,7 @@ let estimateRevision = 1;
 let parentId = "";
 let focusPart = null;
 let dirty = false;
+let skipLeaveSave = false;
 let laborModalJob = null;
 let previewMode = false;
 let previewPdfUrl = "";
@@ -81,27 +82,30 @@ async function init() {
 
     document.getElementById("btnAddJob")?.addEventListener("click", () => addJob());
     document.getElementById("btnCancel")?.addEventListener("click", () => {
+        skipLeaveSave = true;
+        dirty = false;
         window.location.href = "/pages/dashboard/index.html";
     });
     document.getElementById("btnSaveDraft")?.addEventListener("click", saveDraft);
     document.getElementById("btnPreview")?.addEventListener("click", togglePreview);
     document.getElementById("btnPrint")?.addEventListener("click", async () => {
-  showMessage("Building print…");
-  const pdfDoc = await buildEstimatePdf();
-  if (!pdfDoc) {
-    showMessage("Could not build print.");
-    return;
-  }
-  const blob = pdfDoc.output("blob");
-  const url = URL.createObjectURL(blob);
-  const win = window.open(url);
-  if (win) {
-    win.onload = () => {
-      setTimeout(() => win.print(), 300);
-    };
-  }
-  showMessage("");
-});
+        const win = window.open("about:blank", "_blank");
+        showMessage("Building print…");
+        const pdfDoc = await buildEstimatePdf();
+        if (!pdfDoc) {
+            if (win) win.close();
+            showMessage("Could not build print.");
+            return;
+        }
+        const url = URL.createObjectURL(pdfDoc.output("blob"));
+        if (!win) {
+            pdfDoc.save("estimate.pdf");
+            showMessage("Popup blocked. PDF downloaded instead.");
+            return;
+        }
+        win.location = url;
+        showMessage("");
+    });
     document.getElementById("btnDownload")?.addEventListener("click", downloadEstimate);
     document.getElementById("btnDelete")?.addEventListener("click", deleteCurrent);
     document.getElementById("btnRevisions")?.addEventListener("click", showRevisions);
@@ -121,7 +125,7 @@ async function init() {
     document.getElementById("laborModalSave")?.addEventListener("click", saveLaborModal);
     document.addEventListener("input", () => { dirty = true; });
     window.addEventListener("pagehide", () => {
-        if (dirty) saveDraft();
+        if (dirty && !skipLeaveSave) saveDraft();
     });
     const phoneInput = document.getElementById("customerPhone");
     if (phoneInput) {
@@ -903,142 +907,257 @@ function firstPartProblem() {
 
 async function buildEstimatePdf() {
   const { jsPDF } = await import("https://cdn.jsdelivr.net/npm/jspdf@2.5.2/+esm");
-  const html2canvas = (await import("https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/+esm")).default;
-  const node = document.querySelector(".estimate-doc");
-  if (!node) return null;
-
-  const wasPreview = node.classList.contains("is-preview");
-  if (!wasPreview) node.classList.add("is-preview");
-
-  node.querySelectorAll('[data-entry="laborDescription"]').forEach((input) => {
-    const full = document.createElement("div");
-    full.className = "labor-full";
-    full.textContent = input.value || "";
-    input.replaceWith(full);
-  });
-  await new Promise((resolve) => requestAnimationFrame(resolve));
-
-  const hidden = node.querySelectorAll(".estimate-doc-actions, .estimate-source-btn, .estimate-plus, .estimate-add-job, #estimateMessage, button");
-  hidden.forEach((el) => { el.dataset.was = el.style.display; el.style.display = "none"; });
-
-  const canvas = await html2canvas(node, { scale: 2, backgroundColor: "#ffffff" });
-  hidden.forEach((el) => { el.style.display = el.dataset.was || ""; });
-  if (!wasPreview) node.classList.remove("is-preview");
-
   const doc = new jsPDF("p", "pt", "letter");
   const pageWidth = doc.internal.pageSize.getWidth();
   const pageHeight = doc.internal.pageSize.getHeight();
-  const imgWidth = pageWidth - 40;
-  const imgHeight = canvas.height * imgWidth / canvas.width;
-  const img = canvas.toDataURL("image/png");
+  const margin = 40;
+  const contentWidth = pageWidth - margin * 2;
+  const bottom = pageHeight - 40;
+  let y = margin;
 
-  let left = imgHeight;
-  let position = 20;
-  doc.addImage(img, "PNG", 20, position, imgWidth, imgHeight);
-  left -= pageHeight;
-  while (left > 0) {
-    position = left - imgHeight + 20;
-    doc.addPage();
-    doc.addImage(img, "PNG", 20, position, imgWidth, imgHeight);
-    left -= pageHeight;
+  function ensure(space) {
+    if (y + space > bottom) {
+      doc.addPage();
+      y = margin;
+    }
   }
 
+  function line(yPos, x1, x2) {
+    doc.setDrawColor(220);
+    doc.setLineWidth(0.4);
+    doc.line(x1, yPos, x2, yPos);
+  }
+
+  // Header
+  doc.setFont("times", "bold");
+  doc.setFontSize(16);
+  doc.setTextColor(17);
+  const dealer = document.getElementById("dealerName")?.textContent || "Dealer";
+  doc.text(dealer, margin, y);
+  const estNo = document.getElementById("estimateNo")?.textContent || "New";
+  const estDate = document.getElementById("estimateDate")?.textContent || "";
+  doc.setFontSize(11);
+  doc.setFont("times", "normal");
+  doc.text(`Estimate ${estNo}`, pageWidth - margin, y - 4, { align: "right" });
+  doc.text(`Date ${estDate}`, pageWidth - margin, y + 10, { align: "right" });
+  y += 22;
+
+  const store = document.getElementById("dealerStore")?.textContent || "";
+  if (store) {
+    doc.setFontSize(10);
+    doc.setTextColor(80);
+    doc.text(store, margin, y);
+    y += 14;
+  }
+  line(y, margin, pageWidth - margin);
+  y += 16;
+
+  // Customer
+  doc.setFont("times", "normal");
+  doc.setFontSize(11);
+  doc.setTextColor(17);
+  const fields = [
+    ["Customer", document.getElementById("customerName")?.value || ""],
+    ["Phone", document.getElementById("customerPhone")?.value || ""],
+    ["Email", document.getElementById("customerEmail")?.value || ""],
+    ["VIN", document.getElementById("vin")?.value || ""],
+    ["RO #", document.getElementById("roNumber")?.value || ""],
+  ];
+  for (const [label, value] of fields) {
+    if (!value) continue;
+    ensure(16);
+    doc.setFont("times", "bold");
+    doc.text(label, margin, y);
+    doc.setFont("times", "normal");
+    doc.text(String(value), margin + 70, y);
+    y += 15;
+  }
+  y += 6;
+  line(y, margin, pageWidth - margin);
+  y += 16;
+
+  function jobBlockHeight(job) {
+    doc.setFont("times", "normal");
+    doc.setFontSize(10);
+    let h = 34;
+    const parts = (job.parts || []).filter((p) => p.description || p.partNumber || p.qty || p.unitPrice);
+    if (parts.length) {
+      h += 22;
+      const descW = showPartNumbers ? 210 : 280;
+      for (const part of parts) {
+        const lines = doc.splitTextToSize(String(part.description || "—"), descW);
+        h += Math.max(14, lines.length * 12);
+      }
+    }
+    const labor = job.labor?.[0] || {};
+    if (labor.description || labor.hours || labor.rate) {
+      const lines = doc.splitTextToSize(String(labor.description || "Labor"), contentWidth - 160);
+      h += 20 + Math.max(14, lines.length * 12);
+    }
+    h += 36;
+    return h;
+  }
+
+  // Jobs
+  for (let ji = 0; ji < jobs.length; ji++) {
+    const job = jobs[ji];
+    const needed = jobBlockHeight(job);
+    if (needed <= bottom - margin && y + needed > bottom) {
+      doc.addPage();
+      y = margin;
+    }
+    ensure(28);
+    doc.setFont("times", "bold");
+    doc.setFontSize(13);
+    doc.setTextColor(17);
+    doc.text(job.title || `Job ${ji + 1}`, margin, y);
+    y += 16;
+
+    // Parts header
+    if (job.parts?.some(p => p.description || p.partNumber || p.qty || p.unitPrice)) {
+      const right = pageWidth - margin;
+      const amountX = right;
+      const unitX = right - 70;
+      const qtyX = right - 130;
+      const partX = margin + 230;
+      const descW = showPartNumbers ? partX - margin - 10 : qtyX - margin - 40;
+
+      ensure(18);
+      doc.setFont("times", "bold");
+      doc.setFontSize(9);
+      doc.setTextColor(80);
+      doc.text("Description", margin, y);
+      if (showPartNumbers) doc.text("Part", partX, y);
+      doc.text("Qty", qtyX, y, { align: "right" });
+      doc.text("Unit", unitX, y, { align: "right" });
+      doc.text("Amount", amountX, y, { align: "right" });
+      y += 4;
+      line(y, margin, right);
+      y += 12;
+
+      doc.setFont("times", "normal");
+      doc.setFontSize(10);
+      doc.setTextColor(17);
+      for (const part of job.parts) {
+        if (!(part.description || part.partNumber || part.qty || part.unitPrice)) continue;
+        const desc = String(part.description || "").trim() || "—";
+        const lines = doc.splitTextToSize(desc, descW);
+        const rowH = Math.max(14, lines.length * 12);
+        ensure(rowH + 2);
+        doc.text(lines, margin, y);
+        if (showPartNumbers) doc.text(String(part.partNumber || ""), partX, y);
+        doc.text(String(part.qty || ""), qtyX, y, { align: "right" });
+        doc.text(money(part.unitPrice), unitX, y, { align: "right" });
+        doc.text(money(Number(part.qty || 0) * Number(part.unitPrice || 0)), amountX, y, { align: "right" });
+        y += rowH;
+      }
+      y += 4;
+    }
+
+    // Labor
+    const labor = job.labor?.[0] || {};
+    if (labor.description || labor.hours || labor.rate) {
+      ensure(28);
+      doc.setFont("times", "bold");
+      doc.setFontSize(10);
+      doc.setTextColor(80);
+      doc.text("Labor", margin, y);
+      y += 12;
+      doc.setFont("times", "normal");
+      doc.setTextColor(17);
+      const laborText = String(labor.description || "").trim() || "Labor";
+      const laborLines = doc.splitTextToSize(laborText, contentWidth - 160);
+      const laborH = Math.max(14, laborLines.length * 12);
+      ensure(laborH + 2);
+      doc.text(laborLines, margin, y);
+      if (showLaborDetail) {
+        doc.text(String(labor.hours || ""), pageWidth - margin - 140, y, { align: "right" });
+        doc.text(money(labor.rate), pageWidth - margin - 70, y, { align: "right" });
+      }
+      doc.text(money(Number(labor.hours || 0) * Number(labor.rate || 0)), pageWidth - margin, y, { align: "right" });
+      y += laborH + 4;
+    }
+
+    // Job subtotal
+    ensure(16);
+    doc.setFont("times", "bold");
+    doc.setFontSize(11);
+    doc.text(`Job subtotal ${money(jobSubtotal(job))}`, pageWidth - margin, y, { align: "right" });
+    y += 18;
+    line(y, margin, pageWidth - margin);
+    y += 14;
+  }
+
+  // Totals
+  const sub = jobs.reduce((sum, job) => sum + jobSubtotal(job), 0);
+  let shopSupplies = 0;
+  if (sub >= 600 && dealerSettings.shopSuppliesMax > 0) {
+    shopSupplies = dealerSettings.shopSuppliesMax;
+  } else {
+    shopSupplies = sub * (dealerSettings.shopSuppliesPercent / 100);
+  }
+  const tax = (sub + shopSupplies) * (dealerSettings.taxPercent / 100);
+  const grand = sub + shopSupplies + tax;
+
+  ensure(60);
+  doc.setFont("times", "normal");
+  doc.setFontSize(11);
+  doc.setTextColor(17);
+  const totals = [["Subtotal", sub]];
+  if (shopSupplies > 0) totals.push(["Shop supplies", shopSupplies]);
+  if (tax > 0) totals.push(["Tax", tax]);
+  totals.push(["Grand total", grand]);
+  for (const [label, val] of totals) {
+    doc.setFont("times", label === "Grand total" ? "bold" : "normal");
+    doc.text(label, pageWidth - margin - 120, y);
+    doc.text(money(val), pageWidth - margin, y, { align: "right" });
+    y += 15;
+  }
+  y += 10;
+
+  // Prepared / legal
+  const prepared = document.getElementById("preparedBy")?.textContent || "";
+  if (prepared) {
+    ensure(16);
+    doc.setFont("times", "normal");
+    doc.setFontSize(10);
+    doc.text(`Prepared by ${prepared}`, margin, y);
+    y += 14;
+  }
+  const lastBy = window._lastModifiedBy || "";
+  if (lastBy) {
+    ensure(14);
+    doc.text(`Last modified by ${lastBy}`, margin, y);
+    y += 14;
+  }
+  const legal = document.getElementById("estimateLegal")?.textContent || "";
+  if (legal) {
+    const lines = doc.splitTextToSize(legal, contentWidth);
+    ensure(lines.length * 11 + 4);
+    doc.setFontSize(9);
+    doc.setTextColor(80);
+    doc.text(lines, margin, y);
+    y += lines.length * 11 + 6;
+  }
+  const warranty = document.getElementById("estimateWarranty")?.textContent || "";
+  if (warranty && warranty !== legal) {
+    const lines = doc.splitTextToSize(warranty, contentWidth);
+    ensure(lines.length * 11 + 4);
+    doc.setFontSize(9);
+    doc.text(lines, margin, y);
+  }
+
+  // Page numbers
   const total = doc.internal.getNumberOfPages();
   for (let i = 1; i <= total; i++) {
     doc.setPage(i);
     doc.setFont("times", "normal");
-    doc.setFontSize(10);
-    doc.setTextColor(85);
-    doc.text(`Page ${i} of ${total}`, pageWidth / 2, pageHeight - 20, { align: "center" });
+    doc.setFontSize(9);
+    doc.setTextColor(100);
+    doc.text(`Page ${i} of ${total}`, pageWidth / 2, pageHeight - 22, { align: "center" });
   }
 
-  render();
   return doc;
-}
-
-async function printEstimate() {
-  const { jsPDF } = await import("https://cdn.jsdelivr.net/npm/jspdf@2.5.2/+esm");
-  const html2canvas = (await import("https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/+esm")).default;
-  const node = document.querySelector(".estimate-doc");
-  if (!node) return;
-
-  const wasPreview = node.classList.contains("is-preview");
-  if (!wasPreview) node.classList.add("is-preview");
-
-  // Replace labor inputs with plain text so the full description is captured
-  const laborInputs = [...node.querySelectorAll('[data-entry="laborDescription"]')];
-  laborInputs.forEach((input) => {
-    const full = document.createElement("div");
-    full.className = "labor-full";
-    full.textContent = input.value || "";
-    input.replaceWith(full);
-  });
-
-  await new Promise((resolve) => requestAnimationFrame(resolve));
-
-  const hidden = node.querySelectorAll(
-    ".estimate-doc-actions, .estimate-source-btn, .estimate-plus, .estimate-add-job, #estimateMessage, button"
-  );
-  const restore = [];
-  hidden.forEach((el) => {
-    restore.push({ el, display: el.style.display });
-    el.style.display = "none";
-  });
-
-  // Capture the full document
-  const canvas = await html2canvas(node, {
-    scale: 2,
-    backgroundColor: "#ffffff",
-    useCORS: true,
-    logging: false,
-    scrollY: -window.scrollY,
-  });
-
-  // Restore UI
-  restore.forEach(({ el, display }) => {
-    el.style.display = display || "";
-  });
-  if (!wasPreview) node.classList.remove("is-preview");
-  // Re-render to put the labor inputs back
-  render();
-
-  const pdf = new jsPDF("p", "pt", "letter");
-  const pageWidth = pdf.internal.pageSize.getWidth();
-  const pageHeight = pdf.internal.pageSize.getHeight();
-  const margin = 24;
-  const imgWidth = pageWidth - margin * 2;
-  const imgHeight = (canvas.height * imgWidth) / canvas.width;
-  const imgData = canvas.toDataURL("image/png");
-
-  let heightLeft = imgHeight;
-  let position = margin;
-
-  pdf.addImage(imgData, "PNG", margin, position, imgWidth, imgHeight);
-  heightLeft -= pageHeight - margin;
-
-  while (heightLeft > 0) {
-    position = heightLeft - imgHeight + margin;
-    pdf.addPage();
-    pdf.addImage(imgData, "PNG", margin, position, imgWidth, imgHeight);
-    heightLeft -= pageHeight;
-  }
-
-  const blob = pdf.output("blob");
-  const file = new File([blob], `estimate-${estimateId || "draft"}.pdf`, {
-    type: "application/pdf",
-  });
-
-  const canShare = navigator.share && navigator.canShare?.({ files: [file] });
-  if (canShare) {
-    try {
-      await navigator.share({ files: [file], title: "Estimate" });
-      return;
-    } catch (err) {
-      if (err?.name === "AbortError") return;
-    }
-  }
-
-  pdf.save(file.name);
 }
 
 async function downloadEstimate() {

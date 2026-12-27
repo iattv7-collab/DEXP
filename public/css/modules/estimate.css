@@ -254,65 +254,6 @@ body {
   cursor: pointer;
 }
 
-@media print {
-  @page {
-    margin: 0.6in 0.5in 0.75in;
-    @bottom-center {
-      content: "Page " counter(page) " of " counter(pages);
-      font-family: "Times New Roman", Times, serif;
-      font-size: 10pt;
-    }
-  }
-
-  body {
-    background: #fff;
-    padding-bottom: 0;
-  }
-
-  #appHeader,
-  #estimateSearch,
-  .estimate-doc-actions,
-  #estimateMessage,
-  .estimate-source-btn,
-  .estimate-plus,
-  .estimate-add-job,
-  button {
-    display: none !important;
-  }
-
-  .estimate-doc {
-    width: auto;
-    margin: 0;
-    border: 0;
-    box-shadow: none;
-    padding: 0;
-  }
-
-  .estimate-parts input,
-  .estimate-doc input,
-  .estimate-job input {
-    border: 0;
-  }
-
-  .estimate-job {
-    break-inside: avoid;
-    page-break-inside: avoid;
-  }
-
-  .estimate-parts tr,
-  .estimate-labor tr {
-    break-inside: avoid;
-    page-break-inside: avoid;
-  }
-
-  .estimate-doc-totals,
-  .estimate-prepared,
-  .estimate-legal {
-    break-inside: avoid;
-    page-break-inside: avoid;
-  }
-}
-
 .estimate-store {
   font-size: 13px;
   margin-top: 2px;
@@ -413,12 +354,6 @@ body {
   display: none;
 }
 
-@media print {
-  .estimate-options {
-    display: none !important;
-  }
-}
-
 .estimate-doc.is-preview.hide-part-numbers .col-part,
 .estimate-doc.is-preview.hide-part-numbers th.col-part,
 .estimate-doc.is-preview.hide-labor-detail .col-hours,
@@ -451,4 +386,74 @@ body {
 
 .estimate-doc.hidden-for-pdf {
   display: none;
+}
+
+#revisionsList,
+#estimateMessage {
+  width: 820px;
+  max-width: 100%;
+  margin: 8px auto;
+}
+
+@media print {
+  @page {
+    margin: 0.6in 0.5in 0.75in;
+    @bottom-center {
+      content: "Page " counter(page) " of " counter(pages);
+      font-family: "Times New Roman", Times, serif;
+      font-size: 10pt;
+    }
+  }
+
+  body {
+    background: #fff;
+    padding-bottom: 0;
+  }
+
+  #appHeader,
+  #estimateSearch,
+  .estimate-doc-actions,
+  #estimateMessage,
+  .estimate-source-btn,
+  .estimate-plus,
+  .estimate-add-job,
+  button {
+    display: none !important;
+  }
+
+  .estimate-doc {
+    width: auto;
+    margin: 0;
+    border: 0;
+    box-shadow: none;
+    padding: 0;
+  }
+
+  .estimate-parts input,
+  .estimate-doc input,
+  .estimate-job input {
+    border: 0;
+  }
+
+  .estimate-job {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .estimate-parts tr,
+  .estimate-labor tr {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .estimate-doc-totals,
+  .estimate-prepared,
+  .estimate-legal {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .estimate-options {
+    display: none !important;
+  }
 }
