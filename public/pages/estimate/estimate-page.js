@@ -23,6 +23,7 @@ let focusPart = null;
 let dirty = false;
 let laborModalJob = null;
 let previewMode = false;
+let previewPdfUrl = "";
 let originalAdvisorName = "";
 let dealerSettings = { validityDays: 30, warrantyStatement: "", legalFooter: "", address: "", phone: "", shopSuppliesPercent: 0, shopSuppliesMax: 0, taxPercent: 0 };
 let showPartNumbers = true;
@@ -177,11 +178,43 @@ function paintLegal() {
     }
 }
 
-function togglePreview() {
-    previewMode = !previewMode;
-    document.querySelector(".estimate-doc")?.classList.toggle("is-preview", previewMode);
+async function togglePreview() {
+    const doc = document.querySelector(".estimate-doc");
+    const previewBox = document.getElementById("estimatePdfPreview");
+    const frame = document.getElementById("estimatePdfFrame");
     const btn = document.getElementById("btnPreview");
-    if (btn) btn.textContent = previewMode ? "Edit" : "Preview";
+    if (!doc || !previewBox || !frame || !btn) return;
+
+    if (previewMode) {
+        // Back to edit
+        previewMode = false;
+        if (previewPdfUrl) {
+            URL.revokeObjectURL(previewPdfUrl);
+            previewPdfUrl = "";
+        }
+        frame.src = "";
+        previewBox.style.display = "none";
+        doc.classList.remove("hidden-for-pdf");
+        btn.textContent = "Preview";
+        showMessage("");
+        return;
+    }
+
+    // Enter real PDF preview
+    showMessage("Building preview…");
+    const pdfDoc = await buildEstimatePdf();
+    if (!pdfDoc) {
+        showMessage("Could not build preview.");
+        return;
+    }
+    const blob = pdfDoc.output("blob");
+    if (previewPdfUrl) URL.revokeObjectURL(previewPdfUrl);
+    previewPdfUrl = URL.createObjectURL(blob);
+    frame.src = previewPdfUrl;
+    previewBox.style.display = "";
+    doc.classList.add("hidden-for-pdf");
+    previewMode = true;
+    btn.textContent = "Edit";
     showMessage("");
 }
 

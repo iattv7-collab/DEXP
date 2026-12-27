@@ -7,7 +7,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Estimate</title>
   <link rel="stylesheet" href="/css/core/base.css" />
-  <link rel="stylesheet" href="/css/modules/estimate.css?v=25" />
+  <link rel="stylesheet" href="/css/modules/estimate.css?v=26" />
 </head>
 
   <div id="laborModal" class="estimate-modal hidden">
@@ -89,17 +89,20 @@
       <p id="estimateLegal" class="estimate-legal"></p>
       <p id="estimateWarranty" class="estimate-legal" style="display:none;"></p>
 
-      <div class="estimate-doc-actions">
-        <button id="btnSaveDraft" type="button">Save</button>
-        <button id="btnPreview" type="button">Preview</button>
-        <button id="btnPrint" type="button">Print</button>
-        <button id="btnDownload" type="button">Download PDF</button>
-        <button id="btnDelete" type="button">Delete</button>
-        <button id="btnRevisions" type="button">Revisions</button>
-      </div>
-      <div id="revisionsList" style="margin-top:8px;"></div>
-      <div id="estimateMessage" class="page-message"></div>
     </section>
+    <div class="estimate-doc-actions" style="width:820px;max-width:100%;margin:12px auto;">
+      <button id="btnSaveDraft" type="button">Save</button>
+      <button id="btnPreview" type="button">Preview</button>
+      <button id="btnPrint" type="button">Print</button>
+      <button id="btnDownload" type="button">Download PDF</button>
+      <button id="btnDelete" type="button">Delete</button>
+      <button id="btnRevisions" type="button">Revisions</button>
+    </div>
+    <div id="revisionsList" style="width:820px;max-width:100%;margin:8px auto;"></div>
+    <div id="estimateMessage" class="page-message" style="width:820px;max-width:100%;margin:8px auto;"></div>
+    <div id="estimatePdfPreview" class="estimate-pdf-preview" style="display:none;">
+      <iframe id="estimatePdfFrame" title="Estimate PDF preview"></iframe>
+    </div>
   </main>
 
   <script type="module" src="/js/core/app.js"></script>
