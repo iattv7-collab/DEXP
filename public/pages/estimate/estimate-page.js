@@ -54,6 +54,15 @@ function saveLaborModal() {
 window.addEventListener("dexp-session-ready", init);
 if (document.readyState !== "loading") init();
 
+function formatPhoneInput(value) {
+  const digits = String(value || "")
+    .replace(/\D/g, "")
+    .slice(0, 10);
+  if (digits.length <= 3) return digits;
+  if (digits.length <= 6) return `(${digits.slice(0, 3)}) ${digits.slice(3)}`;
+  return `(${digits.slice(0, 3)}) ${digits.slice(3, 6)}-${digits.slice(6)}`;
+}
+
 async function init() {
     if (started) return;
     started = true;
@@ -75,7 +84,13 @@ async function init() {
     });
     document.getElementById("btnSaveDraft")?.addEventListener("click", saveDraft);
     document.getElementById("btnPreview")?.addEventListener("click", togglePreview);
-    document.getElementById("btnPrint")?.addEventListener("click", printEstimate);
+    document.getElementById("btnPrint")?.addEventListener("click", () => {
+  const node = document.querySelector(".estimate-doc");
+  if (node && !node.classList.contains("is-preview")) {
+    node.classList.add("is-preview");
+  }
+  window.print();
+});
     document.getElementById("btnDownload")?.addEventListener("click", downloadEstimate);
     document.getElementById("btnDelete")?.addEventListener("click", deleteCurrent);
     document.getElementById("btnRevisions")?.addEventListener("click", showRevisions);
@@ -97,6 +112,13 @@ async function init() {
     window.addEventListener("pagehide", () => {
         if (dirty) saveDraft();
     });
+    const phoneInput = document.getElementById("customerPhone");
+    if (phoneInput) {
+        phoneInput.addEventListener("input", () => {
+            phoneInput.value = formatPhoneInput(phoneInput.value);
+        });
+    }
+
     const roInput = document.getElementById("roNumber");
     const vinInput = document.getElementById("vin");
     roInput?.addEventListener("keydown", (event) => {
@@ -188,7 +210,7 @@ async function lookupRO() {
     const email = document.getElementById("customerEmail");
     if (name) name.value = ro.customerName || "";
     if (vin) vin.value = ro.vin || "";
-    if (phone) phone.value = ro.customerPhone || "";
+    if (phone) phone.value = formatPhoneInput(ro.customerPhone || "");
     if (email) email.value = ro.customerEmail || "";
     showMessage(ro.status === "archived" ? "Loaded from archive." : "Loaded from active RO.");
 }
@@ -258,7 +280,7 @@ async function openEstimate(id) {
     estimateRevision = Number(saved.revision || 1);
     parentId = saved.parentId || "";
     document.getElementById("customerName").value = saved.customerName || "";
-    document.getElementById("customerPhone").value = saved.customerPhone || "";
+    document.getElementById("customerPhone").value = formatPhoneInput(saved.customerPhone || "");
     document.getElementById("customerEmail").value = saved.customerEmail || "";
     document.getElementById("vin").value = saved.vin || "";
     document.getElementById("roNumber").value = saved.roNumber || "";
@@ -305,7 +327,7 @@ async function loadRevision(rev) {
     const found = revs.find((r) => String(r.revision) === String(rev));
     if (!found) return;
     document.getElementById("customerName").value = found.customerName || "";
-    document.getElementById("customerPhone").value = found.customerPhone || "";
+    document.getElementById("customerPhone").value = formatPhoneInput(found.customerPhone || "");
     document.getElementById("customerEmail").value = found.customerEmail || "";
     document.getElementById("vin").value = found.vin || "";
     document.getElementById("roNumber").value = found.roNumber || "";
@@ -340,7 +362,7 @@ function applyRO(ro, note) {
     if (vin && ro.vin) vin.value = ro.vin;
     const phone = document.getElementById("customerPhone");
     const email = document.getElementById("customerEmail");
-    if (phone) phone.value = ro.customerPhone || "";
+    if (phone) phone.value = formatPhoneInput(ro.customerPhone || "");
     if (email) email.value = ro.customerEmail || "";
     showMessage(note);
 }

@@ -68,18 +68,20 @@
 .estimate-doc input,
 .estimate-job input {
   border: 0;
-  border-bottom: 1px solid transparent;
-  background: transparent;
+  border-bottom: 1px solid #ccc;
+  background: #fafafa;
   font: inherit;
   color: inherit;
   width: 100%;
-  padding: 1px 2px;
+  padding: 2px 4px;
+  border-radius: 2px;
 }
 
 .estimate-doc input:focus,
 .estimate-job input:focus {
   outline: none;
   border-bottom-color: #1E40AF;
+  background: #fff;
 }
 
 .estimate-job-title {
@@ -235,6 +237,15 @@
 }
 
 @media print {
+  @page {
+    margin: 0.6in 0.5in 0.75in;
+    @bottom-center {
+      content: "Page " counter(page) " of " counter(pages);
+      font-family: "Times New Roman", Times, serif;
+      font-size: 10pt;
+    }
+  }
+
   body {
     background: #fff;
   }
@@ -262,6 +273,25 @@
   .estimate-doc input,
   .estimate-job input {
     border: 0;
+  }
+
+  /* Keep each job and each table row together so we don't leave one line alone */
+  .estimate-job {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .estimate-parts tr,
+  .estimate-labor tr {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .estimate-doc-totals,
+  .estimate-prepared,
+  .estimate-legal {
+    break-inside: avoid;
+    page-break-inside: avoid;
   }
 }
 
@@ -337,6 +367,52 @@
   pointer-events: none;
   border-bottom-color: transparent !important;
   background: transparent;
+}
+
+/* Preview looks like letter pages with visible breaks */
+.estimate-doc.is-preview {
+  position: relative;
+  width: 8.5in;
+  max-width: 100%;
+  margin: 18px auto;
+  padding: 0.6in 0.5in 0.75in;
+  background: #fff;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.12);
+  /* Draw a page edge every 11 inches */
+  background-image: linear-gradient(
+    to bottom,
+    transparent calc(11in - 2px),
+    #ddd calc(11in - 2px),
+    #ddd 11in,
+    transparent 11in
+  );
+  background-size: 100% 11in;
+  background-repeat: repeat-y;
+}
+
+/* Page number on the on-screen preview */
+.estimate-doc.is-preview::after {
+  content: "Page 1";
+  position: absolute;
+  bottom: 0.3in;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-family: "Times New Roman", Times, serif;
+  font-size: 10pt;
+  color: #555;
+  pointer-events: none;
+}
+
+/* Keep jobs and rows from splitting in preview the same way print does */
+.estimate-doc.is-preview .estimate-job,
+.estimate-doc.is-preview .estimate-parts tr,
+.estimate-doc.is-preview .estimate-labor tr,
+.estimate-doc.is-preview .estimate-doc-totals,
+.estimate-doc.is-preview .estimate-prepared,
+.estimate-doc.is-preview .estimate-legal {
+  break-inside: avoid;
+  page-break-inside: avoid;
 }
 
 .estimate-doc.is-preview .estimate-source-btn,
