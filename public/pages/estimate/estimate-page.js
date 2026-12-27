@@ -210,7 +210,7 @@ async function togglePreview() {
     const blob = pdfDoc.output("blob");
     if (previewPdfUrl) URL.revokeObjectURL(previewPdfUrl);
     previewPdfUrl = URL.createObjectURL(blob);
-    frame.src = previewPdfUrl;
+    frame.src = previewPdfUrl + "#toolbar=0&navpanes=0&scrollbar=0";
     previewBox.style.display = "";
     doc.classList.add("hidden-for-pdf");
     previewMode = true;
@@ -926,6 +926,15 @@ async function buildEstimatePdf() {
     doc.addPage();
     doc.addImage(img, "PNG", 20, position, imgWidth, imgHeight);
     left -= pageHeight;
+  }
+
+  const total = doc.internal.getNumberOfPages();
+  for (let i = 1; i <= total; i++) {
+    doc.setPage(i);
+    doc.setFont("times", "normal");
+    doc.setFontSize(10);
+    doc.setTextColor(85);
+    doc.text(`Page ${i} of ${total}`, pageWidth / 2, pageHeight - 20, { align: "center" });
   }
 
   render();
