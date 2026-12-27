@@ -461,3 +461,7 @@
 .estimate-doc.is-preview.hide-labor-detail .col-rate input::placeholder {
   color: transparent;
 }
+
+.estimate-doc.is-preview {
+  position: relative;
+}

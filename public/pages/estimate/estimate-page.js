@@ -179,10 +179,41 @@ function paintLegal() {
 
 function togglePreview() {
     previewMode = !previewMode;
-    document.querySelector(".estimate-doc")?.classList.toggle("is-preview", previewMode);
+    const doc = document.querySelector(".estimate-doc");
+    if (!doc) return;
+
+    doc.classList.toggle("is-preview", previewMode);
     const btn = document.getElementById("btnPreview");
     if (btn) btn.textContent = previewMode ? "Edit" : "Preview";
     showMessage("");
+
+    // Remove any previous page labels
+    doc.querySelectorAll(".preview-page-num").forEach((el) => el.remove());
+
+    if (!previewMode) return;
+
+    // Letter page content height after margins (11in page - 0.6in top - 0.75in bottom)
+    const pageHeight = 11 * 96 - (0.6 * 96) - (0.75 * 96);
+    const totalHeight = doc.scrollHeight;
+    const pages = Math.max(1, Math.ceil(totalHeight / pageHeight));
+
+    for (let i = 1; i <= pages; i++) {
+        const label = document.createElement("div");
+        label.className = "preview-page-num";
+        label.textContent = `Page ${i} of ${pages}`;
+        label.style.cssText = `
+            position: absolute;
+            left: 0;
+            right: 0;
+            text-align: center;
+            font-family: "Times New Roman", Times, serif;
+            font-size: 10pt;
+            color: #555;
+            pointer-events: none;
+            top: ${(i * pageHeight) - 28}px;
+        `;
+        doc.appendChild(label);
+    }
 }
 
 function applyDisplayOptions() {
