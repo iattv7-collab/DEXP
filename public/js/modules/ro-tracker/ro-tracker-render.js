@@ -5,6 +5,7 @@ import {
   formatNoYearDateTime,
   mmddyyyyToDateInput,
 } from "/js/shared/date-time-picker.js";
+import { openTrackerLocationEditor } from "/js/modules/ro-tracker/ro-tracker-location.js?v=1";
 
 export function buildROTrackerRow(ro = {}, columns = []) {
   const tr = document.createElement("tr");
@@ -148,7 +149,7 @@ function buildLocationCell(ro) {
 
   if (label) {
     if (location) {
-      td.appendChild(document.createTextNode(" "));
+      td.appendChild(document.createTextNode(" || "));
     }
 
     const span = document.createElement("span");
@@ -158,6 +159,13 @@ function buildLocationCell(ro) {
     }
     td.appendChild(span);
   }
+
+  td.title = td.title || "Double-click to update the location";
+  td.style.cursor = "pointer";
+  td.addEventListener("dblclick", (event) => {
+    event.preventDefault();
+    openTrackerLocationEditor(ro);
+  });
 
   return td;
 }

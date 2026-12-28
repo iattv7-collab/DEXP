@@ -19,7 +19,7 @@ import {
 
 import { RO_TRACKER_COLUMNS } from "/js/modules/ro-tracker/ro-tracker-columns.js?v=15";
 
-import { buildROTrackerRow } from "/js/modules/ro-tracker/ro-tracker-render.js?v=16";
+import { buildROTrackerRow } from "/js/modules/ro-tracker/ro-tracker-render.js?v=17";
 
 import {
   getDefaultVisibleColumnKeys,
