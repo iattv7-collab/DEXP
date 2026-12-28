@@ -176,6 +176,14 @@ function buildTextInputCell(ro, field, value, opts = {}) {
   input.dataset.roId = getROId(ro);
   input.dataset.roTextField = field;
   input.title = input.value || "";
+  if (field === "tagNumber" && input.value) {
+    const atMs = Number(ro.tagSetAtMs || 0) || timestampMs(ro.createdAt);
+    const who = String(ro.tagSetByName || ro.createdByName || "").trim();
+    const stamp = atMs ? formatNoYearDateTime(atMs) : "";
+    if (who && stamp) input.title = `Tag added at ${stamp} by ${who}`;
+    else if (who) input.title = `Tag added by ${who}`;
+    else if (stamp) input.title = `Tag added at ${stamp}`;
+  }
 
   if (opts.phone) {
     input.dataset.phoneField = "true";
@@ -491,4 +499,12 @@ function getROTrackerColumnClass(key) {
   };
 
   return map[key] || "";
+}
+
+function timestampMs(value) {
+  if (!value) return 0;
+  if (typeof value === "number") return value;
+  if (typeof value.toMillis === "function") return value.toMillis();
+  if (typeof value.seconds === "number") return value.seconds * 1000;
+  return 0;
 }

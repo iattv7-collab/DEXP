@@ -1,7 +1,7 @@
 // public/pages/move-locate/move-locate-location.js
 
 import { ROS_FIELDS } from "/js/config/ros-fields.js";
-import { getDealerROs, updateROLocation } from "/js/services/firestore/ros-service.js";
+import { getDealerROs, updateROLocation } from "/js/services/firestore/ros-service.js?v=2";
 import { normalizeTag, formatAreaLot } from "./move-locate-helpers.js";
 import { getROTag, getROArea, getROLot, findROByTag, buildBlockedByChain } from "./move-locate-move.js";
 

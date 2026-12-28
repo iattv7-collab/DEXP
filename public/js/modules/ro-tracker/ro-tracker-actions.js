@@ -106,11 +106,19 @@ async function handleTextFieldBlur(input) {
 
   if (!roId || !field) return;
 
+  const value = input.value.trim();
+  const patch = { [field]: value };
+
+  if (field === "tagNumber" && value) {
+    const session = getSession();
+    patch.tagSetAtMs = Date.now();
+    patch.tagSetByUid = session?.uid || "";
+    patch.tagSetByName = session?.displayName || session?.email || "";
+  }
+
   await updateRO(
     roId,
-    {
-      [field]: input.value.trim(),
-    },
+    patch,
     {
       module: "ro-tracker",
       eventType: `${field}_updated`,

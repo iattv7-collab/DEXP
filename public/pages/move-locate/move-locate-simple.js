@@ -19,7 +19,7 @@ import {
   getActiveLocations,
   groupLocationsByArea,
 } from "/js/services/firestore/locations-service.js";
-import { saveVehicleLocation } from "./move-locate-location.js?v=1";
+import { saveVehicleLocation } from "./move-locate-location.js?v=2";
 import {
   normalizeTag,
   formatAreaLabel,

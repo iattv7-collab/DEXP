@@ -7,7 +7,7 @@ import { getSession } from "/js/core/session.js";
 import { MODULES } from "/js/config/modules.js";
 import { ROS_FIELDS } from "/js/config/ros-fields.js";
 
-import { findActiveROByTag, getRO, updateRO, getDealerROs } from "/js/services/firestore/ros-service.js";
+import { findActiveROByTag, getRO, updateRO, getDealerROs } from "/js/services/firestore/ros-service.js?v=2";
 import { getPickupSettings } from "/js/services/firestore/pickup-settings-service.js";
 import {
   getActiveLocations,
