@@ -712,8 +712,6 @@ async function handleCancel() {
         moveStartedByUid: "",
         moveStartedByName: "",
         moveStartedAtMs: null,
-        activeRequestId: "",
-        activeRequestTitle: "",
       });
     } catch (err) {
       console.error(err);
