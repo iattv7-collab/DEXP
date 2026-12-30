@@ -50,6 +50,14 @@
           >
             Appointments
           </button>
+
+          <button
+            id="dispatchRosTabButton"
+            type="button"
+            class="small-button secondary"
+          >
+            All ROs
+          </button>
         </div>
       </section>
 
@@ -120,10 +128,41 @@
       </section>
 
       <!-- Appointments (existing page content loaded here, no changes to appointments itself) -->
+      <section id="dispatchRosSection" class="page-section hidden">
+        <div class="dexp-admin-card">
+          <div class="toolbar-row" style="margin: 12px 0">
+            <input
+              id="dispatchRosSearch"
+              type="search"
+              placeholder="Search tag, RO, or VIN"
+            />
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th data-sort="tag" style="cursor:pointer">Tag</th>
+                  <th data-sort="ro" style="cursor:pointer">RO #</th>
+                  <th data-sort="vehicle" style="cursor:pointer">Vehicle</th>
+                  <th data-sort="location" style="cursor:pointer">Location</th>
+                  <th data-sort="advisor" style="cursor:pointer">Advisor</th>
+                  <th>Open request</th>
+                </tr>
+              </thead>
+              <tbody id="dispatchRosTableBody">
+                <tr>
+                  <td colspan="7">Loading...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
       <section id="operationsAppointmentsSection" class="page-section hidden"></section>
     </main>
 
     <script type="module" src="/js/core/app.js"></script>
-    <script type="module" src="/pages/dispatch/dispatch-page.js?v=2"></script>
+    <script type="module" src="/pages/dispatch/dispatch-page.js?v=6"></script>
   </body>
 </html>

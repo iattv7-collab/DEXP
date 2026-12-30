@@ -19,7 +19,9 @@ import {
 import {
   completeRequest,
   cancelRequest,
+  createRequest,
 } from "/js/services/firestore/requests-service.js";
+import { getActiveRequestTypes } from "/js/services/firestore/request-types-service.js";
 import {
   doc,
   updateDoc,
@@ -38,6 +40,10 @@ protectRoute({
 const liveTabButton = document.getElementById("dispatchLiveTabButton");
 const historyTabButton = document.getElementById("dispatchHistoryTabButton");
 const appointmentsTabButton = document.getElementById("dispatchAppointmentsTabButton");
+const rosTabButton = document.getElementById("dispatchRosTabButton");
+const rosSection = document.getElementById("dispatchRosSection");
+const rosSearchInput = document.getElementById("dispatchRosSearch");
+const rosTableBody = document.getElementById("dispatchRosTableBody");
 
 const liveSection = document.getElementById("dispatchLiveSection");
 const historySection = document.getElementById("dispatchHistorySection");
@@ -60,6 +66,11 @@ let dealerNotifications = [];
 let dealerROs = [];
 let expandedRequestId = "";
 let expandedHistoryKey = "";
+let rosQuery = "";
+let rosSortKey = "tag";
+let rosSortDir = 1;
+let expandedRoId = "";
+let requestTypes = [];
 
 window.addEventListener("dexp-session-ready", () => {
   initializeDispatchPage();
@@ -215,6 +226,54 @@ async function initializeDispatchPage() {
 
   updateHistoryDayButton();
 
+  getActiveRequestTypes()
+    .then((types) => {
+      requestTypes = Array.isArray(types) ? types : [];
+      render();
+    })
+    .catch((err) => console.error(err));
+
+  rosSearchInput?.addEventListener("input", () => {
+    rosQuery = rosSearchInput.value || "";
+    if (currentTab === "ros") renderRos();
+  });
+
+  rosSection?.querySelector("thead")?.addEventListener("click", (event) => {
+    const th = event.target.closest("th[data-sort]");
+    if (!th) return;
+    const key = th.dataset.sort;
+    if (rosSortKey === key) rosSortDir *= -1;
+    else {
+      rosSortKey = key;
+      rosSortDir = 1;
+    }
+    renderRos();
+  });
+
+  rosTableBody?.addEventListener("click", async (event) => {
+    const button = event.target.closest(".js-send-request");
+    if (button) {
+      const ro = dealerROs.find((row) => row.id === button.dataset.roId);
+      const type = requestTypes.find((item) => item.id === button.dataset.typeId);
+      if (!ro || !type) return;
+      button.disabled = true;
+      try {
+        await sendDispatchRequest(ro, type);
+        expandedRoId = "";
+        renderRos();
+      } catch (err) {
+        button.disabled = false;
+        alert(err?.message || "Could not send.");
+      }
+      return;
+    }
+
+    const row = event.target.closest("tr[data-ro-id]");
+    if (!row) return;
+    expandedRoId = expandedRoId === row.dataset.roId ? "" : row.dataset.roId;
+    renderRos();
+  });
+
   initAppointmentsTab({
     getDealerROs: () => dealerROs,
     getNotificationGroups: () => [],
@@ -243,11 +302,16 @@ function wireTabs() {
     currentTab = "history";
     renderTabs();
   });
-
   appointmentsTabButton.addEventListener("click", () => {
     currentTab = "appointments";
     renderTabs();
   });
+
+  rosTabButton?.addEventListener("click", () => {
+    currentTab = "ros";
+    renderTabs();
+  });
+
 
   renderTabs();
 }
@@ -268,10 +332,12 @@ function renderTabs() {
   liveTabButton.classList.toggle("secondary", currentTab !== "live");
   historyTabButton.classList.toggle("secondary", currentTab !== "history");
   appointmentsTabButton.classList.toggle("secondary", currentTab !== "appointments");
+  rosTabButton?.classList.toggle("secondary", currentTab !== "ros");
 
   liveSection.classList.toggle("hidden", currentTab !== "live");
   historySection.classList.toggle("hidden", currentTab !== "history");
   appointmentsSection.classList.toggle("hidden", currentTab !== "appointments");
+  rosSection?.classList.toggle("hidden", currentTab !== "ros");
 
   if (currentTab === "appointments") {
     syncAppointmentsTabContext({
@@ -288,7 +354,123 @@ function render() {
     renderLive();
   } else if (currentTab === "history") {
     renderHistory();
+  } else if (currentTab === "ros") {
+    renderRos();
   }
+}
+
+function renderRos() {
+  if (!rosTableBody) return;
+
+  const search = String(rosQuery || "").replace(/\s+/g, "").toUpperCase();
+  let rows = dealerROs.filter((ro) => {
+    if (!search) return true;
+    const vin = String(ro.vin || "").replace(/\s+/g, "").toUpperCase();
+    const hay = [
+      ro.tagNumber,
+      ro.roNumber,
+      vin,
+      ro.vinLast8,
+    ]
+      .join(" ")
+      .replace(/\s+/g, "")
+      .toUpperCase();
+    return hay.includes(search);
+  });
+
+  if (expandedRoId) {
+    const picked = dealerROs.find((ro) => ro.id === expandedRoId);
+    rows = picked ? [picked] : [];
+  }
+
+  rows.sort((a, b) => {
+    const av = rosSortValue(a, rosSortKey);
+    const bv = rosSortValue(b, rosSortKey);
+    return av < bv ? -rosSortDir : av > bv ? rosSortDir : 0;
+  });
+
+  const head = rosSection?.querySelector("thead");
+  if (head) head.style.display = expandedRoId ? "none" : "";
+
+  if (!rows.length) {
+    rosTableBody.innerHTML = `<tr><td colspan="6">No repair orders.</td></tr>`;
+    return;
+  }
+
+  rosTableBody.innerHTML = rows.map(renderRosRow).join("");
+}
+
+function rosSortValue(ro, key) {
+  if (key === "ro") return String(ro.roNumber || "").toUpperCase();
+  if (key === "vehicle") return [ro.year, ro.make, ro.model].filter(Boolean).join(" ").toUpperCase();
+  if (key === "location") return String(ro.currentLocation || "").toUpperCase();
+  if (key === "advisor") return String(ro.advisorName || "").toUpperCase();
+  return String(ro.tagNumber || "").toUpperCase();
+}
+
+function openRequestForRO(ro) {
+  return dealerRequests.find((request) => {
+    if (!isOpenLive(request)) return false;
+    return (
+      (ro.id && request.roId === ro.id) ||
+      (ro.roNumber && request.roNumber === ro.roNumber) ||
+      (ro.tagNumber && request.tagNumber === ro.tagNumber)
+    );
+  });
+}
+
+function renderRosRow(ro) {
+  const open = openRequestForRO(ro);
+  const vehicle = [ro.year, ro.make, ro.model].filter(Boolean).join(" ");
+  const expanded = expandedRoId === ro.id;
+  const actions = expanded
+    ? requestTypes
+        .filter((type) => type.targetGroupId && type.active !== false)
+        .map((type) => {
+          const label = escapeHtml(type.name || type.requestType || "Send");
+          return `<button type="button" class="small-button js-send-request" data-ro-id="${escapeHtml(ro.id)}" data-type-id="${escapeHtml(type.id)}" ${open ? "disabled" : ""} style="display:block;width:100%;margin:0 0 8px;text-align:left">${label}</button>`;
+        })
+        .join("")
+    : "";
+
+  return `
+    <tr data-ro-id="${escapeHtml(ro.id)}" style="cursor:pointer;${expanded ? "background:#e8f0fe;" : ""}">
+      <td>${escapeHtml(ro.tagNumber || "")}</td>
+      <td>${escapeHtml(ro.roNumber || "")}</td>
+      <td>${escapeHtml(vehicle)}</td>
+      <td>${escapeHtml(ro.currentLocation || "")}</td>
+      <td>${escapeHtml(ro.advisorName || "")}</td>
+      <td>${escapeHtml(open ? (open.title || open.requestType || "Open") : "")}</td>
+    </tr>
+    ${expanded ? `<tr><td colspan="6" style="background:#f8fafc;padding:10px 16px;">${actions}</td></tr>` : ""}
+  `;
+}
+
+async function sendDispatchRequest(ro, type) {
+  const open = openRequestForRO(ro);
+  if (open) {
+    throw new Error(
+      `This RO already has an active request: ${open.title || open.requestType || "Request"}.`,
+    );
+  }
+
+  const tag = String(ro.tagNumber || "").trim();
+  await createRequest({
+    roId: ro.id || "",
+    roNumber: String(ro.roNumber || "").trim(),
+    tagNumber: tag,
+    vinLast8: ro.vinLast8 || "",
+    requestType: type.requestType,
+    sourceModule: "dispatch",
+    targetGroupId: type.targetGroupId,
+    targetGroupName: type.targetGroupName || "",
+    title: type.name || type.requestType,
+    message: `Tag ${tag} — ${type.name || type.requestType}`,
+    route: type.route || "/pages/move-locate/move-locate-simple.html",
+    routeParams: { tagNumber: tag },
+    customerName: ro.customerName || "",
+    vehicleLabel: [ro.year, ro.make, ro.model].filter(Boolean).join(" "),
+  });
 }
 
 
