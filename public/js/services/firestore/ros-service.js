@@ -77,6 +77,12 @@ export async function createRO(data = {}, options = {}) {
   const existingDoc = await getDoc(roRef);
 
   if (existingDoc.exists()) {
+    const existingStatus = String(existingDoc.data()?.status || "").toLowerCase();
+
+    if (existingStatus !== ROS_STATUS.ARCHIVED) {
+      throw new Error("Tag number already exists in active RO list.");
+    }
+
     roDocId = `TAG-${normalizedTagNumber || "RO"}-${Date.now()}`;
     roRef = doc(db, ROS_COLLECTION, roDocId);
   }
@@ -731,14 +737,28 @@ export async function findActiveROByNumber(roNumber = "") {
   return ro;
 }
 
+function tagKey(value) {
+  return String(value || "").replace(/\s+/g, "").toUpperCase();
+}
+
 export async function findActiveROByTag(tagNumber = "") {
   const matches = await findROsByTag(tagNumber);
 
-  return (
+  const exact =
     matches.find(
       (ro) =>
         String(ro[ROS_FIELDS.status] || "").toLowerCase() !== ROS_STATUS.ARCHIVED,
-    ) || null
+    ) || null;
+
+  if (exact) return exact;
+
+  const key = tagKey(tagNumber);
+  if (!key) return null;
+
+  const active = await getDealerROs();
+
+  return (
+    active.find((ro) => tagKey(ro.tagNumber) === key) || null
   );
 }
 

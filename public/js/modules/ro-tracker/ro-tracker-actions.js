@@ -1,6 +1,6 @@
 // public/js/modules/ro-tracker/ro-tracker-actions.js
 
-import { updateRO, archiveRO, deleteRO } from "/js/services/firestore/ros-service.js?v=3";
+import { updateRO, archiveRO, deleteRO, findActiveROByTag } from "/js/services/firestore/ros-service.js?v=4";
 import { getSession } from "/js/core/session.js";
 import { getActiveRequestTypes } from "/js/services/firestore/request-types-service.js";
 import {
@@ -37,7 +37,7 @@ export function setupROTrackerActions({ tableBody, getROById }) {
       if (!input) return;
 
       input.title = input.value || "";
-      await handleTextFieldBlur(input);
+      await handleTextFieldBlur(input, getROById);
     },
     true,
   );
@@ -100,7 +100,7 @@ export function setupROTrackerActions({ tableBody, getROById }) {
   });
 }
 
-async function handleTextFieldBlur(input) {
+async function handleTextFieldBlur(input, getROById) {
   const roId = input.dataset.roId;
   const field = input.dataset.roTextField;
 
@@ -110,6 +110,17 @@ async function handleTextFieldBlur(input) {
   const patch = { [field]: value };
 
   if (field === "tagNumber" && value) {
+    const existing = await findActiveROByTag(value);
+
+    if (existing && existing.id && existing.id !== roId) {
+      const current = typeof getROById === "function" ? getROById(roId) : null;
+      input.value = current?.tagNumber || "";
+      input.title = input.value || "";
+      alert(
+        `Tag ${value} is already on RO ${existing.roNumber || "another RO"}.`,
+      );
+      return;
+    }
     const session = getSession();
     patch.tagSetAtMs = Date.now();
     patch.tagSetByUid = session?.uid || "";
@@ -599,7 +610,7 @@ async function handleButtonClick(button, getROById) {
   if (action === "delete") {
     const label = ro.roNumber || ro.tagNumber || "this RO";
     const confirmed = confirm(
-      `Delete ${label} from Firebase? This cannot be undone. There is no way to recover it.`,
+      `Delete ${label}? This cannot be undone. There is no way to recover it.`,
     );
 
     if (!confirmed) return;

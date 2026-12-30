@@ -15,7 +15,7 @@ import {
 findActiveROByTag,
   findActiveROByNumber,
   findLatestArchivedROByTag,
-} from "/js/services/firestore/ros-service.js?v=2";
+} from "/js/services/firestore/ros-service.js?v=4";
 
 import { MODULES } from "/js/config/modules.js";
 import { ROS_FIELDS } from "/js/config/ros-fields.js";
