@@ -1,6 +1,6 @@
 // public/js/modules/ro-tracker/ro-tracker-actions.js
 
-import { updateRO, archiveRO } from "/js/services/firestore/ros-service.js?v=2";
+import { updateRO, archiveRO, deleteRO } from "/js/services/firestore/ros-service.js?v=3";
 import { getSession } from "/js/core/session.js";
 import { getActiveRequestTypes } from "/js/services/firestore/request-types-service.js";
 import {
@@ -593,6 +593,22 @@ async function handleButtonClick(button, getROById) {
       alert(error?.message || "Could not cancel pickup request.");
     }
 
+    return;
+  }
+
+  if (action === "delete") {
+    const label = ro.roNumber || ro.tagNumber || "this RO";
+    const confirmed = confirm(
+      `Delete ${label} from Firebase? This cannot be undone. There is no way to recover it.`,
+    );
+
+    if (!confirmed) return;
+
+    try {
+      await deleteRO(roId);
+    } catch (error) {
+      alert(error?.message || "Could not delete RO.");
+    }
     return;
   }
 

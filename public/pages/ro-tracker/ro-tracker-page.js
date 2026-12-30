@@ -19,7 +19,7 @@ import {
 
 import { RO_TRACKER_COLUMNS } from "/js/modules/ro-tracker/ro-tracker-columns.js?v=15";
 
-import { buildROTrackerRow } from "/js/modules/ro-tracker/ro-tracker-render.js?v=17";
+import { buildROTrackerRow } from "/js/modules/ro-tracker/ro-tracker-render.js?v=18";
 
 import {
   getDefaultVisibleColumnKeys,
@@ -28,7 +28,7 @@ import {
   saveROTrackerColumnSettings,
 } from "/js/modules/ro-tracker/ro-tracker-settings.js";
 
-import { setupROTrackerActions } from "/js/modules/ro-tracker/ro-tracker-actions.js?v=15";
+import { setupROTrackerActions } from "/js/modules/ro-tracker/ro-tracker-actions.js?v=17";
 
 import { openROTrackerSharingModal } from "/js/modules/ro-tracker-sharing/ro-tracker-sharing-ui.js?v=2";
 

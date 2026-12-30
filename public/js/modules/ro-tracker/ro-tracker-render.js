@@ -397,6 +397,7 @@ function buildActionsMenuCell(ro) {
     ["sendToWash", isWashed ? "Rewash" : "Send to Wash"],
     ["requestQc", "Request QC"],
     ["noQc", "No QC"],
+    ["delete", "Delete RO"],
   ];
 
   if (keyAtWash) {

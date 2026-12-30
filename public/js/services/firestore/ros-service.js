@@ -8,6 +8,7 @@ import {
   getDocs,
   setDoc,
   updateDoc,
+  deleteDoc,
   query,
   where,
   limit,
@@ -419,6 +420,33 @@ async function cancelOpenRequestsForArchivedRO(roId, session) {
   } catch {
     // ignore if it does not exist
   }
+}
+
+export async function deleteRO(roId) {
+  const session = requireDealerSession();
+  const before = await getROForWrite(roId, session);
+
+  if (!before) {
+    throw new Error("RO not found or access denied.");
+  }
+
+  const tag = String(before.tagNumber || "").trim().toUpperCase();
+
+  if (tag) {
+    await clearCarsBlockedByTag(tag, session);
+  }
+
+  await cancelOpenRequestsForArchivedRO(roId, session);
+
+  const logSnap = await getDocs(
+    collection(db, ROS_COLLECTION, roId, ACTIVITY_LOG_COLLECTION),
+  );
+
+  for (const logDoc of logSnap.docs) {
+    await deleteDoc(logDoc.ref);
+  }
+
+  await deleteDoc(doc(db, ROS_COLLECTION, roId));
 }
 
 export async function restoreArchivedRO(roId, options = {}) {
