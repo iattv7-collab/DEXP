@@ -533,13 +533,28 @@ export function watchArchivedROs(callback, advisorId = null) {
 
   const q = buildROVisibilityQuery(rosRef, session, {
     includeArchived: true,
-    advisorId,
   });
 
-  return onSnapshot(q, (snapshot) => {
-    const ros = snapshot.docs.map((doc) => doc.data());
-    callback(ros);
-  });
+  return onSnapshot(
+    q,
+    (snapshot) => {
+      let ros = snapshot.docs.map((docSnap) => docSnap.data());
+
+      if (advisorId) {
+        ros = ros.filter((ro) => ro.advisorId === advisorId);
+      }
+
+      ros.sort(
+        (a, b) => Number(b.archivedAtMs || 0) - Number(a.archivedAtMs || 0),
+      );
+
+      callback(ros);
+    },
+    (error) => {
+      console.error(error);
+      callback(null);
+    },
+  );
 }
 
 export async function getDueFollowUpCount(advisorId) {
@@ -880,18 +895,11 @@ function buildROVisibilityQuery(rosRef, session, options = {}) {
   const advisorId = options.advisorId || null;
 
   if (includeArchived) {
-    const constraints = [
+    return query(
+      rosRef,
       where(ROS_FIELDS.dealerId, "==", session.dealerId),
       where(ROS_FIELDS.status, "==", ROS_STATUS.ARCHIVED),
-    ];
-
-    if (advisorId) {
-      constraints.push(where(ROS_FIELDS.advisorId, "==", advisorId));
-    }
-
-    constraints.push(orderBy("archivedAtMs", "desc"));
-
-    return query(rosRef, ...constraints);
+    );
   }
 
   return query(

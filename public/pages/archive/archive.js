@@ -6,7 +6,7 @@ import { protectRoute } from "/js/core/router.js";
 import {
   watchArchivedROs,
   restoreArchivedRO,
-} from "/js/services/firestore/ros-service.js";
+} from "/js/services/firestore/ros-service.js?v=5";
 
 import { MODULES } from "/js/config/modules.js";
 
@@ -28,8 +28,10 @@ const ARCHIVE_COLUMNS = [
   { key: "customerName", label: "Customer" },
   { key: "customerPhone", label: "Phone" },
   { key: "vehicle", label: "Vehicle" },
+  { key: "concern", label: "Concern" },
   { key: "advisorName", label: "Advisor" },
   { key: "archivedAtMs", label: "Archived" },
+  { key: "archiveReason", label: "Reason" },
   { key: "archivedByName", label: "Archived By" },
   { key: "followupStatus", label: "Follow Up" },
   { key: "actions", label: "Actions" },
@@ -94,11 +96,18 @@ function startArchiveListener() {
     getSession()?.role === "advisor" ? viewOwner?.advisorId : null;
 
   unsubscribeArchivedROs = watchArchivedROs((ros) => {
-    
+    if (!Array.isArray(ros)) {
+      archiveList.innerHTML = `
+        <tr>
+          <td colspan="${ARCHIVE_COLUMNS.length}">
+            Could not load archived ROs.
+          </td>
+        </tr>
+      `;
+      return;
+    }
 
-    let rows = Array.isArray(ros) ? ros : [];
-
-    archivedROs = rows;
+    archivedROs = ros;
 
     renderArchiveRows(filterArchiveRows(archiveSearchInput.value));
   }, advisorId);
@@ -126,6 +135,7 @@ function filterArchiveRows(searchValue = "") {
       ro.advisorName,
       ro.archivedByName,
       ro.archiveReason,
+      ro.concern,
       ro.followupStatus,
     ]
       .join(" ")

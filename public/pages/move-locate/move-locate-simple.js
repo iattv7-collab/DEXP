@@ -572,8 +572,15 @@ async function onBlockingInput() {
   const lot = lotSelect.value;
   if (!area || !lot) return;
 
-  const fresh = await getDealerROs();
-  const blocked = findROByTag(raw, fresh);
+  if (!lastROs.length) {
+    try {
+      lastROs = await getDealerROs();
+    } catch {
+      lastROs = [];
+    }
+  }
+
+  const blocked = findROByTag(raw, lastROs);
   const sameLot = blocked && getROArea(blocked) === area && getROLot(blocked) === lot;
   const self = normalizeTag(getROTag(currentRO)) === raw;
 
