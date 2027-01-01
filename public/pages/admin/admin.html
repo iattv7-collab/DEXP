@@ -2,83 +2,67 @@
 
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
 
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<head>
+  <meta charset="UTF-8" />
 
-    <title>DEXP Admin</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
-    <link rel="stylesheet" href="/css/core/reset.css" />
-    <link rel="stylesheet" href="/css/core/base.css" />
-  </head>
+  <title>DEXP Admin</title>
 
-  <body>
-    <div id="appHeader"></div>
+  <link rel="stylesheet" href="/css/core/reset.css" />
+  <link rel="stylesheet" href="/css/core/base.css" />
+</head>
 
-    <main class="page-shell">
-      <section class="page-section">
-        <h2>Admin</h2>
+<body>
+  <div id="appHeader"></div>
 
-        <div class="dashboard-module-grid">
-          <button
-            class="dashboard-module-button"
-            type="button"
-            onclick="window.location.href = '/pages/admin/users.html'"
-          >
-            Users
-          </button>
+  <main class="page-shell">
+    <section class="page-section">
+      <h2>Admin</h2>
 
-          <button
-            class="dashboard-module-button"
-            type="button"
-            onclick="window.location.href = '/pages/admin/roles.html'"
-          >
-            Role Permissions
-          </button>
+      <div class="dashboard-module-grid">
+        <button class="dashboard-module-button" type="button"
+          onclick="window.location.href = '/pages/admin/users.html'">
+          Users
+        </button>
 
-          <button
-            class="dashboard-module-button"
-            type="button"
-            onclick="
+        <button class="dashboard-module-button" type="button"
+          onclick="window.location.href = '/pages/admin/roles.html'">
+          Role Permissions
+        </button>
+
+        <button class="dashboard-module-button" type="button" onclick="
               window.location.href = '/pages/admin/notification-groups.html'
-            "
-          >
-            Notification Groups
+            ">
+          Notification Groups
+        </button>
+        <button class="dashboard-module-button" type="button"
+          onclick="window.location.href = '/pages/admin/request-types.html'">
+          Request Types
+        </button>
+        <button class="dashboard-module-button" type="button"
+          onclick="window.location.href = '/pages/admin/shop-setup.html'">
+          <button class="dashboard-module-button" type="button"
+            onclick="window.location.href = '/pages/admin/diagnosis.html'">
+            Diagnosis
           </button>
-          <button
-            class="dashboard-module-button"
-            type="button"
-            onclick="window.location.href = '/pages/admin/request-types.html'"
-          >
-            Request Types
-          </button>
-          <button
-            class="dashboard-module-button"
-            type="button"
-            onclick="window.location.href = '/pages/admin/shop-setup.html'"
-          >
-            Shop setup
-          </button>
-          <button
-            class="dashboard-module-button"
-            type="button"
-            onclick="window.location.href = '/pages/admin/loaner-email-settings.html'"
-          >
-            Loaner Return Email
-          </button>
-          <button
-            class="dashboard-module-button"
-            type="button"
-            onclick="window.location.href = '/pages/admin/estimate-settings.html'"
-          >
-            Estimate Settings
-          </button>
-        </div>
-      </section>
-    </main>
+          Shop setup
+        </button>
+        <button class="dashboard-module-button" type="button"
+          onclick="window.location.href = '/pages/admin/loaner-email-settings.html'">
+          Loaner Return Email
+        </button>
+        <button class="dashboard-module-button" type="button"
+          onclick="window.location.href = '/pages/admin/estimate-settings.html'">
+          Estimate Settings
+        </button>
+      </div>
+    </section>
+  </main>
 
-    <script type="module" src="/js/core/app.js"></script>
-    <script type="module" src="/pages/admin/admin-home-page.js"></script>
-  </body>
+  <script type="module" src="/js/core/app.js"></script>
+  <script type="module" src="/pages/admin/admin-home-page.js"></script>
+</body>
+
 </html>

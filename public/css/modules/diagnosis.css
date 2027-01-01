@@ -1,0 +1,71 @@
+/* public/css/modules/diagnosis.css */
+
+.diagnosis-toolbar {
+  margin: 8px 0;
+}
+
+.diagnosis-toolbar input,
+.diagnosis-toolbar textarea {
+  width: 100%;
+  max-width: 520px;
+  padding: 6px 8px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  font-family: "Times New Roman", Times, serif;
+  font-size: 14px;
+  background: #fff;
+}
+
+.diagnosis-toolbar textarea {
+  min-height: 52px;
+  resize: vertical;
+}
+
+.diagnosis-card {
+  background: #fff;
+  border: 1px solid #a8b4c0;
+  border-radius: 8px;
+  padding: 8px;
+  margin-top: 8px;
+}
+
+.diagnosis-card h4 {
+  margin: 0 0 4px;
+  color: var(--blue);
+  font-size: 16px;
+}
+
+.diagnosis-meta {
+  margin: 0 0 6px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.diagnosis-list {
+  margin: 0 0 8px;
+  padding-left: 18px;
+}
+
+.diagnosis-remove {
+  background: #9d1c34;
+  color: #fff;
+  border: 1px solid #7d1428;
+}
+
+.diagnosis-remove:disabled {
+  opacity: 0.55;
+}
+
+.diagnosis-message.is-error {
+  color: #9d1c34;
+  font-weight: 700;
+}
+
+.diagnosis-detail {
+  margin-top: 6px;
+  font-size: 13px;
+}
+
+.diagnosis-archive-button {
+  margin-top: 4px;
+}

@@ -1,0 +1,74 @@
+<!-- public/pages/admin/diagnosis.html -->
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Diagnosis</title>
+    <link rel="stylesheet" href="/css/core/reset.css" />
+    <link rel="stylesheet" href="/css/core/base.css" />
+    <link rel="stylesheet" href="/css/modules/diagnosis.css" />
+  </head>
+
+  <body>
+    <div id="appHeader"></div>
+
+    <main class="page-shell">
+      <section class="page-section">
+        <h2>Diagnosis</h2>
+
+        <p class="tool-help">
+          Remove a stuck repair order from the live screen so the day can
+          continue. The repair order, its history, its requests, and its
+          notifications are saved first. Then they come off the live data,
+          and the same RO number can be entered again.
+        </p>
+
+        <p>
+          <a href="/pages/admin/admin.html">Back to Admin</a>
+        </p>
+
+        <p id="diagnosisMessage" class="tool-message diagnosis-message"></p>
+
+        <section class="tool-card">
+          <h3>Live data</h3>
+
+          <div class="diagnosis-toolbar">
+            <input
+              id="diagnosisSearch"
+              type="search"
+              placeholder="Tag or RO number. Leave blank to see what is still open."
+            />
+          </div>
+
+          <div class="diagnosis-toolbar">
+            <textarea
+              id="diagnosisNote"
+              placeholder="What did they say was going on? Optional, saved with the copy."
+            ></textarea>
+          </div>
+
+          <button id="diagnosisFind" type="button">Find</button>
+
+          <div id="diagnosisResults"></div>
+        </section>
+
+        <section class="tool-card">
+          <h3>Saved for diagnosis</h3>
+          <p class="tool-help">
+            These copies stay in Firestore under deletedForDiagnosis. Nothing
+            here is live.
+          </p>
+          <div id="diagnosisArchive"></div>
+        </section>
+      </section>
+    </main>
+
+    <script type="module" src="/js/core/app.js"></script>
+    <script
+      type="module"
+      src="/pages/admin/diagnosis-page.js?v=20270101"
+    ></script>
+  </body>
+</html>
