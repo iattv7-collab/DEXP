@@ -25,7 +25,7 @@ import {
   completeRequest,
   markRequestInProgress,
   releaseRequestInProgress,
-} from "/js/services/firestore/requests-service.js";
+} from "/js/services/firestore/requests-service.js?v=20270101c";
 import { doc, updateDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 import { db } from "/js/services/firebase/firestore.js";
 import {

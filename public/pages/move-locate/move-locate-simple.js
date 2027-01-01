@@ -51,7 +51,7 @@ import {
   releaseNotificationRequest,
   openNotificationRequest,
   markNotificationInProgress,
-} from "/js/services/firestore/notification-requests-service.js?v=16";
+} from "/js/services/firestore/notification-requests-service.js?v=17";
 
 import { showWorking, clearWorking } from "/js/shared/working.js";
 
