@@ -27,44 +27,104 @@ const releaseStaleNotifications = onSchedule(
       .where("status", "==", "active")
       .get();
 
-    const staleUpdates = [];
+    const inProgressSnapshot = await firestore
+      .collection("notificationRequests")
+      .where("status", "==", "in_progress")
+      .get();
 
-    staleSnapshot.forEach((docSnap) => {
-      const notification = docSnap.data();
+    const staleDocs = [];
 
-      if (
-        !notification.openedBy ||
-        !notification.openedAtMs
-      ) {
-        return;
-      }
+    function collectStale(snapshot) {
+      snapshot.forEach((docSnap) => {
+        const notification = docSnap.data() || {};
 
-      if (
-        notification.openedAtMs >
-        staleCutoff
-      ) {
-        return;
-      }
+        if (!notification.openedBy || !notification.openedAtMs) {
+          return;
+        }
 
-      staleUpdates.push(
-        docSnap.ref.update({
-          openedBy: "",
-          openedByName: "",
-          openedAtMs: null,
+        if (notification.openedAtMs > staleCutoff) {
+          return;
+        }
 
-          updatedAt:
-            admin.firestore.FieldValue
-              .serverTimestamp(),
+        staleDocs.push(docSnap);
+      });
+    }
 
+    collectStale(staleSnapshot);
+    collectStale(inProgressSnapshot);
+
+    let releasedRequests = 0;
+
+    for (const docSnap of staleDocs) {
+      await docSnap.ref.update({
+        status: "active",
+        openedBy: "",
+        openedByName: "",
+        openedAtMs: null,
+        updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+        updatedAtMs: now,
+      });
+
+      const requestSnapshot = await firestore
+        .collection("requests")
+        .where("notificationRequestId", "==", docSnap.id)
+        .limit(5)
+        .get();
+
+      for (const requestDoc of requestSnapshot.docs) {
+        const request = requestDoc.data() || {};
+
+        if (request.status !== "in_progress") {
+          continue;
+        }
+
+        await requestDoc.ref.update({
+          status: "active",
+          startedAt: null,
+          startedAtMs: null,
+          startedBy: "",
+          startedByName: "",
+          updatedAt: admin.firestore.FieldValue.serverTimestamp(),
           updatedAtMs: now,
-        }),
-      );
-    });
+          history: admin.firestore.FieldValue.arrayUnion({
+            action: "Released",
+            by: "stale-timeout",
+            at: now,
+          }),
+        });
 
-    await Promise.all(staleUpdates);
+        releasedRequests += 1;
+
+        if (!request.roId) {
+          continue;
+        }
+
+        const roRef = firestore.collection("ros").doc(request.roId);
+        const roSnap = await roRef.get();
+
+        if (!roSnap.exists) {
+          continue;
+        }
+
+        const ro = roSnap.data() || {};
+        const roRequestId = String(ro.activeRequestId || "");
+
+        if (roRequestId && roRequestId !== requestDoc.id) {
+          continue;
+        }
+
+        await roRef.update({
+          activeRequestStatus: "active",
+          activeRequestStartedAtMs: null,
+          activeRequestStartedByUid: "",
+          activeRequestStartedByName: "",
+          updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+        });
+      }
+    }
 
     console.log(
-      `Released ${staleUpdates.length} stale notifications.`,
+      `Released ${staleDocs.length} stale notifications and ${releasedRequests} requests.`,
     );
 
     // =========================

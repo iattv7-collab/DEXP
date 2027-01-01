@@ -189,7 +189,7 @@ async function initializeDispatchPage() {
     try {
       const session = getSession();
       await updateDoc(doc(db, "requests", id), {
-        status: REQUEST_STATUS.OPEN,
+        status: REQUEST_STATUS.ACTIVE,
         reopened: true,
         reopenedBy: session?.uid || "",
         reopenedByName: session?.displayName || session?.email || "",
@@ -558,8 +558,8 @@ function renderLiveRow(request) {
       <td>${escapeHtml(request.title || request.requestType || "")}</td>
       <td>${escapeHtml(request.requestedByName || "")}${request.createdAtMs ? ` · ${escapeHtml(formatClock(request.createdAtMs))}` : ""}</td>
       <td>${escapeHtml(owner || "Unclaimed")}${takenAt(request) ? ` · ${escapeHtml(formatClock(takenAt(request)))}` : ""}</td>
-      <td></td>
-      <td>${escapeHtml(overdue ? "Overdue" : owner ? "In Progress" : "Waiting")}</td>
+      <td>${escapeHtml(lastActivity(request))}</td>
+      <td>${escapeHtml(statusLabel(request, overdue))}</td>
       <td>
         <button type="button" class="small-button js-force-finish" data-id="${escapeHtml(request.id)}">Force Finish</button>
         <button type="button" class="small-button secondary js-cancel" data-id="${escapeHtml(request.id)}">Remove Request</button>
@@ -695,6 +695,12 @@ function renderHistoryGroup(key, list) {
   const newest = [...list].sort((a, b) => historyTime(b) - historyTime(a))[0];
   const expanded = expandedHistoryKey === key;
   const ro = newest.roNumber || list.find((r) => r.roNumber)?.roNumber || "";
+  const requestedBy = uniqueText(list, (request) => request.requestedByName);
+  const finishedBy = uniqueText(list, finishedName);
+  const status = uniqueText(list, statusLabel);
+  const action = list.length === 1
+    ? `<button type="button" class="small-button secondary js-unfinish" data-id="${escapeHtml(newest.id)}">Send to Valets</button>`
+    : "";
 
   const rows = expanded
     ? [...list]
@@ -706,12 +712,15 @@ function renderHistoryGroup(key, list) {
   return `
     <tr data-history-key="${escapeHtml(key)}" style="cursor:pointer;">
       <td>${escapeHtml(key)}<br><small>${escapeHtml(ro)}</small></td>
-      <td>${list.length} request${list.length === 1 ? "" : "s"}</td>
-      <td></td>
-      <td></td>
+      <td>
+        ${list.length} request${list.length === 1 ? "" : "s"}
+        <div style="color:#475569; font-size:13px; margin-top:2px;">${escapeHtml(lastActivity(newest))}</div>
+      </td>
+      <td>${escapeHtml(requestedBy)}</td>
+      <td>${escapeHtml(finishedBy)}</td>
       <td>${escapeHtml(formatDateTime(historyTime(newest)))}</td>
-      <td></td>
-      <td></td>
+      <td>${escapeHtml(status)}</td>
+      <td>${action}</td>
     </tr>
     ${rows}
   `;
@@ -732,7 +741,7 @@ function renderHistoryRequestRow(request, withBreak) {
       <td>${escapeHtml(request.requestedByName || "")}</td>
       <td>${escapeHtml(request.completedByName || request.cancelledByName || "")}</td>
       <td>${escapeHtml(formatDateTime(request.completedAtMs || request.cancelledAtMs))}</td>
-      <td>${escapeHtml(request.status || "")}</td>
+      <td>${escapeHtml(request.status ? statusLabel(request) : "")}</td>
       <td>
         <button type="button" class="small-button secondary js-unfinish" data-id="${escapeHtml(request.id)}">Send to Valets</button>
       </td>
@@ -796,6 +805,31 @@ function buildHistorySteps(request) {
   steps.sort((a, b) => (a.at || 0) - (b.at || 0));
   if (!steps.length) steps.push({ at: 0, text: "No history yet." });
   return steps.map((step) => step.text);
+}
+
+function finishedName(request = {}) {
+  return request.completedByName || request.cancelledByName || request.forceFinishedByName || "";
+}
+
+function statusLabel(request = {}, overdue = false) {
+  if (overdue && request.status !== REQUEST_STATUS.COMPLETED && request.status !== REQUEST_STATUS.CANCELLED) {
+    return "Overdue";
+  }
+  const status = String(request.status || "").toLowerCase();
+  if (request.forceFinished || status === REQUEST_STATUS.COMPLETED) return "Finished";
+  if (status === REQUEST_STATUS.CANCELLED) return "Cancelled";
+  if (status === REQUEST_STATUS.IN_PROGRESS) return "In Progress";
+  if (status === REQUEST_STATUS.ACTIVE || status === "open") return "Waiting";
+  return request.status || "";
+}
+
+function uniqueText(list, getValue) {
+  const values = [];
+  list.forEach((item) => {
+    const value = String(getValue(item) || "").trim();
+    if (value && !values.includes(value)) values.push(value);
+  });
+  return values.join(", ");
 }
 
 function isOpenLive(request = {}) {

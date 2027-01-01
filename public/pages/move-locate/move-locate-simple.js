@@ -39,7 +39,7 @@ import {
   releaseRequestInProgress,
   markRequestInProgress,
   watchActiveRequests,
-} from "/js/services/firestore/requests-service.js";
+} from "/js/services/firestore/requests-service.js?v=16";
 import {
   doc,
   updateDoc,
@@ -51,7 +51,7 @@ import {
   releaseNotificationRequest,
   openNotificationRequest,
   markNotificationInProgress,
-} from "/js/services/firestore/notification-requests-service.js";
+} from "/js/services/firestore/notification-requests-service.js?v=16";
 
 import { showWorking, clearWorking } from "/js/shared/working.js";
 
@@ -94,6 +94,8 @@ let lastROs = [];
 let blockingEligible = true;
 let activeRequestId = "";
 let activeNotificationId = "";
+let claimHeld = false;
+let releaseStarted = false;
 
 window.addEventListener("dexp-session-ready", init);
 
@@ -329,7 +331,12 @@ async function findVehicle() {
     clearMessage();
     showMessage("No active RO found.");
     if (searchMode === "tag") showAddTag(tag);
-    releaseOpenClaim();
+    try {
+      await releaseOpenClaim();
+    } catch (error) {
+      console.error(error);
+      showMessage(error?.message || "Could not release the request.");
+    }
     if (searchButton) searchButton.disabled = !searchInput.value.trim();
     return;
   }
@@ -354,11 +361,17 @@ async function findVehicle() {
 }
 
 function claimOpenRequest() {
+  releaseStarted = false;
+  claimHeld = Boolean(activeRequestId || activeNotificationId);
   if (activeNotificationId) {
-    openNotificationRequest(activeNotificationId).catch(() => { });
+    openNotificationRequest(activeNotificationId).catch((error) => {
+      console.error("Could not open notification.", error);
+    });
   }
   if (activeRequestId) {
-    markRequestInProgress(activeRequestId).catch(() => { });
+    markRequestInProgress(activeRequestId).catch((error) => {
+      console.error("Could not mark request in progress.", error);
+    });
     const session = getSession();
     updateDoc(doc(db, "requests", activeRequestId), {
       history: arrayUnion({
@@ -370,12 +383,26 @@ function claimOpenRequest() {
   }
 }
 
-function releaseOpenClaim() {
-  if (activeRequestId) {
-    releaseRequestInProgress(activeRequestId).catch(() => { });
-  }
-  if (activeNotificationId) {
-    releaseNotificationRequest(activeNotificationId).catch(() => { });
+async function releaseOpenClaim() {
+  if (releaseStarted) return;
+  if (!activeRequestId && !activeNotificationId) return;
+
+  releaseStarted = true;
+  claimHeld = false;
+  const requestId = activeRequestId;
+  const notificationId = activeNotificationId;
+
+  try {
+    if (requestId) {
+      await releaseRequestInProgress(requestId);
+    }
+    if (notificationId) {
+      await releaseNotificationRequest(notificationId);
+    }
+  } catch (error) {
+    releaseStarted = false;
+    claimHeld = true;
+    throw error;
   }
 }
 
@@ -679,7 +706,12 @@ async function handleFinish() {
       });
     }
 
-    await updateRO(currentRO.id, finishUpdates);
+    await updateRO(currentRO.id, finishUpdates, {
+      module: "move-locate",
+      eventType: "move_finished",
+      message: "Move finished",
+      skipAdvisorCheck: true,
+    });
 
     if (activeRequestId) {
       await completeRequest(activeRequestId);
@@ -694,6 +726,9 @@ async function handleFinish() {
         console.error("Could not resolve notification on finish:", err);
       }
     }
+
+    claimHeld = false;
+    releaseStarted = true;
 
     showMessage("Finished.");
     await loadROs();
@@ -719,17 +754,25 @@ async function handleCancel() {
         moveStartedByUid: "",
         moveStartedByName: "",
         moveStartedAtMs: null,
+      }, {
+        module: "move-locate",
+        eventType: "move_cancelled",
+        message: "Move cancelled",
+        skipAdvisorCheck: true,
       });
     } catch (err) {
       console.error(err);
     }
   }
 
-  if (activeRequestId) {
-    releaseRequestInProgress(activeRequestId).catch(() => { });
-  }
-  if (activeNotificationId) {
-    releaseNotificationRequest(activeNotificationId).catch(() => { });
+  try {
+    await releaseOpenClaim();
+  } catch (error) {
+    console.error(error);
+    showMessage(error?.message || "Could not release the request.");
+    clearWorking(cancelButton, "Cancel");
+    if (finishButton) finishButton.disabled = false;
+    return;
   }
 
   if (cameFromNotification) {
@@ -804,10 +847,15 @@ function loadRouteParams() {
     searchInput.value = tag;
     searchButton.disabled = false;
     setTimeout(findVehicle, 300);
-  } else {
-    releaseOpenClaim();
   }
 }
+
+window.addEventListener("pagehide", () => {
+  if (!claimHeld) return;
+  releaseOpenClaim().catch((error) => {
+    console.error("Could not release claim on leave.", error);
+  });
+});
 
 async function showAddTag(tag) {
   if (!addTagPanel) return;
@@ -892,6 +940,8 @@ async function saveAddTag() {
 
 function showMessage(text) {
   messageEl.textContent = text;
+  const failed = /could not|not allowed|not found|cannot|select the|required|already exists|denied|blocked/i.test(text || "");
+  messageEl.style.color = failed ? "#c0392b" : "#166534";
 }
 function clearMessage() {
   messageEl.textContent = "";

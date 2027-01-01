@@ -203,6 +203,21 @@ export async function resolveNotificationRequest(notificationId) {
     notificationId,
   );
 
+  const snapshot = await getDoc(notificationRef);
+
+  if (!snapshot.exists()) {
+    return;
+  }
+
+  const status = String(snapshot.data()?.status || "");
+
+  if (
+    status === NOTIFICATION_STATUS.RESOLVED ||
+    status === NOTIFICATION_STATUS.EXPIRED
+  ) {
+    return;
+  }
+
   await updateDoc(notificationRef, {
     status: NOTIFICATION_STATUS.RESOLVED,
     resolvedAt: serverTimestamp(),

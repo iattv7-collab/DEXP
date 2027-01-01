@@ -289,6 +289,20 @@ export async function markRequestInProgress(requestId) {
   }
 
   const requestRef = doc(db, REQUESTS_COLLECTION, requestId);
+  const existingSnap = await getDoc(requestRef);
+
+  if (!existingSnap.exists()) {
+    return;
+  }
+
+  const existing = existingSnap.data() || {};
+
+  if (
+    existing.status === REQUEST_STATUS.COMPLETED ||
+    existing.status === REQUEST_STATUS.CANCELLED
+  ) {
+    return existing;
+  }
 
   await updateDoc(requestRef, {
     status: REQUEST_STATUS.IN_PROGRESS,
@@ -352,6 +366,34 @@ export async function releaseRequestInProgress(requestId) {
       at: Date.now(),
     }),
   });
+
+  if (!existing.roId) {
+    return;
+  }
+
+  const roSnap = await getDoc(doc(db, "ros", existing.roId));
+  const ro = roSnap.exists() ? roSnap.data() || {} : {};
+  const roRequestId = String(ro.activeRequestId || "");
+
+  if (roRequestId && roRequestId !== requestId) {
+    return;
+  }
+
+  await updateRO(
+    existing.roId,
+    {
+      activeRequestStatus: REQUEST_STATUS.ACTIVE,
+      activeRequestStartedAtMs: null,
+      activeRequestStartedByUid: "",
+      activeRequestStartedByName: "",
+    },
+    {
+      module: "requests",
+      eventType: "request_released",
+      message: existing.title || "Request released",
+      skipAdvisorCheck: true,
+    },
+  );
 }
 
 export async function releaseRequestInProgressByNotificationId(
