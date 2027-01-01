@@ -15,9 +15,9 @@ import {
   where,
 } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 
-import { db } from "../firebase/firestore.js";
-import { getSession } from "../../core/session.js";
-import { deleteRO } from "./ros-service.js";
+import { db } from "./firestore.js";
+import { canAccessModule, getSession } from "../../core/session.js";
+import { deleteRO, updateRO } from "../firestore/ros-service.js";
 
 const ARCHIVE_COLLECTION = "deletedForDiagnosis";
 const ROS_COLLECTION = "ros";
@@ -35,8 +35,8 @@ function requireAdminSession() {
     throw new Error("Missing dealer session.");
   }
 
-  if (!ALLOWED_ROLES.has(session.role)) {
-    throw new Error("Only an admin can remove live data.");
+  if (!ALLOWED_ROLES.has(session.role) && !canAccessModule("dispatch")) {
+    throw new Error("You cannot send this for diagnosis.");
   }
 
   return session;
@@ -141,18 +141,23 @@ function slimActivity(entry) {
   };
 }
 
-async function docsWhere(collectionName, field, value) {
+async function docsWhere(collectionName, field, value, dealerId) {
   const clean = text(value);
 
-  if (!clean) {
+  if (!clean || !dealerId) {
     return [];
   }
 
   const snapshot = await getDocs(
-    query(collection(db, collectionName), where(field, "==", clean)),
+    query(
+      collection(db, collectionName),
+      where("dealerId", "==", dealerId),
+    ),
   );
 
-  return snapshot.docs.map(withId);
+  return snapshot.docs
+    .map(withId)
+    .filter((row) => text(row[field]) === clean);
 }
 
 async function loadActivity(roId) {
@@ -164,7 +169,7 @@ async function loadActivity(roId) {
 }
 
 async function loadRequestsForRo(session, roId) {
-  const rows = await docsWhere(REQUESTS_COLLECTION, "roId", roId);
+  const rows = await docsWhere(REQUESTS_COLLECTION, "roId", roId, session.dealerId);
   return rows.filter((row) => sameDealer(row, session));
 }
 
@@ -184,7 +189,7 @@ async function loadNotificationsForRo(session, ro, requests) {
   const found = [];
 
   if (roId) {
-    found.push(...(await docsWhere(NOTIFICATIONS_COLLECTION, "relatedRoId", roId)));
+    found.push(...(await docsWhere(NOTIFICATIONS_COLLECTION, "relatedRoId", roId, session.dealerId)));
 
     const knownIds = [
       `followup-${roId}-1`,
@@ -214,7 +219,7 @@ async function loadNotificationsForRo(session, ro, requests) {
 
     if (request.id) {
       found.push(
-        ...(await docsWhere(NOTIFICATIONS_COLLECTION, "sourceId", request.id)),
+        ...(await docsWhere(NOTIFICATIONS_COLLECTION, "sourceId", request.id, session.dealerId)),
       );
     }
   }
@@ -379,17 +384,19 @@ export async function removeRequestFromLive(requestId, note = "") {
   const notifications = dedupe(
     [
       await loadNotificationById(row.notificationRequestId),
-      ...(await docsWhere(NOTIFICATIONS_COLLECTION, "sourceId", row.id)),
+      ...(await docsWhere(NOTIFICATIONS_COLLECTION, "sourceId", row.id, session.dealerId)),
     ].filter(Boolean),
   ).filter((item) => sameDealer(item, session));
+
+  const ro = row.roId ? await loadRo(session, row.roId) : null;
 
   const archiveId = await saveArchive(session, {
     kind: "request",
     note,
     roId: row.roId || "",
-    roNumber: row.roNumber || "",
-    tagNumber: row.tagNumber || "",
-    ro: null,
+    roNumber: row.roNumber || ro?.roNumber || "",
+    tagNumber: row.tagNumber || ro?.tagNumber || "",
+    ro,
     activityLog: [],
     requests: [row],
     notificationRequests: notifications,
@@ -397,6 +404,40 @@ export async function removeRequestFromLive(requestId, note = "") {
 
   await deleteDocs(NOTIFICATIONS_COLLECTION, notifications);
   await deleteDocs(REQUESTS_COLLECTION, [row]);
+
+  if (ro && text(ro.activeRequestId) === text(row.id)) {
+    const updates = {
+      activeRequestId: "",
+      activeRequestNotificationId: "",
+      activeRequestType: "",
+      activeRequestTitle: "",
+      activeRequestStatus: "",
+      activeRequestTargetGroupId: "",
+      activeRequestTargetGroupName: "",
+      activeRequestRequestedByUid: "",
+      activeRequestRequestedByName: "",
+      activeRequestRequestedByCompanyId: "",
+      activeRequestCreatedAtMs: null,
+      activeRequestStartedAtMs: null,
+      activeRequestStartedByUid: "",
+      activeRequestStartedByName: "",
+    };
+    const kind = text(row.title || row.requestType).toLowerCase();
+
+    if (kind.includes("pickup") || kind.includes("pick up")) {
+      updates.pickupStatus = "";
+      updates.pickupRequestedAtMs = null;
+      updates.pickupRequestedBy = "";
+      updates.pickupRequestedByName = "";
+    }
+
+    await updateRO(ro.id, updates, {
+      skipAdvisorCheck: true,
+      eventType: "request_sent_for_diagnosis",
+      module: "dispatch",
+      message: "Request sent for diagnosis",
+    });
+  }
 
   return {
     archiveId,
@@ -462,6 +503,134 @@ export async function removeNotificationFromLive(notificationId, note = "") {
     archiveId,
     requests: 0,
     notifications: 1,
+  };
+}
+
+export async function sendRequestForDiagnosis(requestId, note = "") {
+  const session = requireAdminSession();
+  const snapshot = await getDoc(doc(db, REQUESTS_COLLECTION, text(requestId)));
+
+  if (!snapshot.exists()) {
+    throw new Error("Request not found.");
+  }
+
+  const row = withId(snapshot);
+
+  if (!sameDealer(row, session)) {
+    throw new Error("Request not found.");
+  }
+
+  const notifications = dedupe(
+    [
+      await loadNotificationById(row.notificationRequestId),
+      ...(await docsWhere(
+        NOTIFICATIONS_COLLECTION,
+        "sourceId",
+        row.id,
+        session.dealerId,
+      )),
+    ].filter(Boolean),
+  ).filter((item) => sameDealer(item, session));
+
+  const archiveId = await saveArchive(session, {
+    kind: "request",
+    note,
+    roId: row.roId || "",
+    roNumber: row.roNumber || "",
+    tagNumber: row.tagNumber || "",
+    ro: null,
+    activityLog: [],
+    requests: [row],
+    notificationRequests: notifications,
+  });
+
+  await deleteDocs(NOTIFICATIONS_COLLECTION, notifications);
+  await deleteDocs(REQUESTS_COLLECTION, [row]);
+
+  return {
+    archiveId,
+    requests: 1,
+    notifications: notifications.length,
+  };
+}
+
+export async function sendNotificationForDiagnosis(notificationId, note = "") {
+  const session = requireAdminSession();
+  const notification = await loadNotificationById(notificationId);
+
+  if (!notification || !sameDealer(notification, session)) {
+    throw new Error("Notification not found.");
+  }
+
+  const archiveId = await saveArchive(session, {
+    kind: "alert",
+    note,
+    roId: text(notification.relatedRoId || notification.routeParams?.roId || ""),
+    roNumber: notification.relatedRoNumber || "",
+    tagNumber: notification.relatedTagNumber || "",
+    ro: null,
+    activityLog: [],
+    requests: [],
+    notificationRequests: [notification],
+  });
+
+  await deleteDocs(NOTIFICATIONS_COLLECTION, [notification]);
+
+  return {
+    archiveId,
+    requests: 0,
+    notifications: 1,
+  };
+}
+
+export async function sendMoveForDiagnosis(roId, note = "") {
+  const session = requireAdminSession();
+  const ro = await loadRo(session, roId);
+
+  if (!ro) {
+    throw new Error("Repair order not found.");
+  }
+
+  const archiveId = await saveArchive(session, {
+    kind: "move",
+    note,
+    roId: ro.id,
+    roNumber: ro.roNumber || "",
+    tagNumber: ro.tagNumber || "",
+    ro,
+    activityLog: [],
+    requests: [],
+    notificationRequests: [],
+    move: {
+      moveStatus: ro.moveStatus || "",
+      moveStartedAt: ro.moveStartedAt || null,
+      moveStartedBy: ro.moveStartedBy || "",
+      moveStartedByUid: ro.moveStartedByUid || "",
+      moveStartedDeviceId: ro.moveStartedDeviceId || "",
+    },
+  });
+
+  await updateRO(
+    ro.id,
+    {
+      moveStatus: "",
+      moveStartedAt: null,
+      moveStartedBy: "",
+      moveStartedByUid: "",
+      moveStartedDeviceId: "",
+    },
+    {
+      skipAdvisorCheck: true,
+      eventType: "move_sent_for_diagnosis",
+      module: "dispatch",
+      message: "Move sent for diagnosis",
+    },
+  );
+
+  return {
+    archiveId,
+    requests: 0,
+    notifications: 0,
   };
 }
 
@@ -596,12 +765,12 @@ export async function findLiveSets(term = "") {
 
   if (!ros.length) {
     const requestMatches = dedupe([
-      ...(await docsWhere(REQUESTS_COLLECTION, "roNumber", clean)),
-      ...(await docsWhere(REQUESTS_COLLECTION, "tagNumber", clean)),
+      ...(await docsWhere(REQUESTS_COLLECTION, "roNumber", clean, session.dealerId)),
+      ...(await docsWhere(REQUESTS_COLLECTION, "tagNumber", clean, session.dealerId)),
     ]).filter((row) => sameDealer(row, session));
     const notificationMatches = dedupe([
-      ...(await docsWhere(NOTIFICATIONS_COLLECTION, "relatedRoNumber", clean)),
-      ...(await docsWhere(NOTIFICATIONS_COLLECTION, "relatedTagNumber", clean)),
+      ...(await docsWhere(NOTIFICATIONS_COLLECTION, "relatedRoNumber", clean, session.dealerId)),
+      ...(await docsWhere(NOTIFICATIONS_COLLECTION, "relatedTagNumber", clean, session.dealerId)),
     ]).filter((row) => sameDealer(row, session));
 
     requests.push(...requestMatches);

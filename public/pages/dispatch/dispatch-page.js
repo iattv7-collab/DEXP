@@ -2,13 +2,13 @@
 // New Dispatch module. Does not touch existing Operations.
 
 import { protectRoute } from "/js/core/router.js";
-import { getSession } from "/js/core/session.js";
+import { canAccessModule, getSession } from "/js/core/session.js";
 import { renderAppHeader } from "/js/shared/app-header.js";
 import { MODULES } from "/js/config/modules.js";
 import {
   REQUEST_STATUS,
   watchDealerRequests,
-} from "/js/services/firestore/requests-service.js";
+} from "/js/services/firestore/requests-service.js?v=20270101c";
 import { watchDealerNotifications } from "/js/services/firestore/notification-requests-service.js";
 import { watchDealerROs } from "/js/services/firestore/ros-service.js";
 import {
@@ -20,7 +20,7 @@ import {
   completeRequest,
   cancelRequest,
   createRequest,
-} from "/js/services/firestore/requests-service.js";
+} from "/js/services/firestore/requests-service.js?v=20270101c";
 import { getActiveRequestTypes } from "/js/services/firestore/request-types-service.js";
 import {
   doc,
@@ -31,6 +31,11 @@ import {
 import { db } from "/js/services/firebase/firestore.js";
 
 import { createNotificationRequest } from "/js/services/firestore/notification-requests-service.js";
+import {
+  sendMoveForDiagnosis,
+  sendNotificationForDiagnosis,
+  sendRequestForDiagnosis,
+} from "/js/services/firebase/diagnosis-archive-service.js?v=20270101g";
 import { pickDateTimeMs } from "/js/shared/date-time-picker.js";
 
 protectRoute({
@@ -152,6 +157,35 @@ async function initializeDispatchPage() {
         alert(err?.message || "Could not cancel.");
       }
       return;
+    }
+
+    const diagnosisBtn = event.target.closest(".js-diagnosis");
+    if (!diagnosisBtn) return;
+
+    event.stopPropagation();
+    const kind = diagnosisBtn.dataset.kind;
+    const id = diagnosisBtn.dataset.id;
+    const note = window.prompt(
+      "Send this to diagnosis and take it off the live list for the team?\n\nOptional note:",
+      "",
+    );
+    if (note === null) return;
+
+    diagnosisBtn.disabled = true;
+    diagnosisBtn.textContent = "Sending...";
+
+    try {
+      if (kind === "request") {
+        await sendRequestForDiagnosis(id, note);
+      } else if (kind === "alert") {
+        await sendNotificationForDiagnosis(id, note);
+      } else if (kind === "move") {
+        await sendMoveForDiagnosis(id, note);
+      }
+    } catch (err) {
+      diagnosisBtn.disabled = false;
+      diagnosisBtn.textContent = "Send for diagnosis";
+      alert(err?.message || "Could not send it for diagnosis.");
     }
 
   });
@@ -475,20 +509,22 @@ async function sendDispatchRequest(ro, type) {
 
 
 function renderLive() {
-  let rows = dealerRequests.filter(isOpenLive);
+  let requests = dealerRequests.filter(isOpenLive);
 
   if (currentFilter === "unclaimed") {
-    rows = rows.filter((r) => !getOwner(r));
+    requests = requests.filter((r) => !getOwner(r));
   } else if (currentFilter === "overdue") {
-    rows = rows.filter(isOverdue);
+    requests = requests.filter(isOverdue);
   }
 
+  const rows = requests.map(renderLiveRow);
+
   if (!rows.length) {
-    liveTableBody.innerHTML = `<tr><td colspan="6">No live requests.</td></tr>`;
+    liveTableBody.innerHTML = `<tr><td colspan="7">No live requests.</td></tr>`;
     return;
   }
 
-  liveTableBody.innerHTML = rows.map(renderLiveRow).join("");
+  liveTableBody.innerHTML = rows.join("");
 }
 
 function lastActivity(request) {
@@ -540,6 +576,61 @@ function formatClock(ms) {
   });
 }
 
+function diagnosisButton(kind, id) {
+  if (!canAccessModule("dispatch")) {
+    return "";
+  }
+
+  return `<button type="button" class="small-button secondary js-diagnosis" data-kind="${escapeHtml(kind)}" data-id="${escapeHtml(id)}">Send for diagnosis</button>`;
+}
+
+function renderMoveRow(ro) {
+  return `
+    <tr data-id="move-${escapeHtml(ro.id)}">
+      <td>${escapeHtml(ro.tagNumber || "")}${ro.roNumber ? ` · ${escapeHtml(ro.roNumber)}` : ""}</td>
+      <td>Move</td>
+      <td>${escapeHtml(ro.moveStartedBy || "")}${recordWhen(ro) ? ` · ${escapeHtml(recordWhen(ro))}` : ""}</td>
+      <td>Moving</td>
+      <td>Stuck in a move</td>
+      <td>Moving</td>
+      <td>${diagnosisButton("move", ro.id)}</td>
+    </tr>
+  `;
+}
+
+function recordWhen(row = {}) {
+  const ms = Number(row.createdAtMs || row.moveStartedAt || row.updatedAtMs || 0);
+  if (ms) return formatDateTime(ms);
+  const stamp = row.createdAt;
+  if (stamp && typeof stamp.toMillis === "function") return formatDateTime(stamp.toMillis());
+  if (stamp && typeof stamp.seconds === "number") return formatDateTime(stamp.seconds * 1000);
+  return "";
+}
+
+function renderAlertRow(notification) {
+  const tag = notification.relatedTagNumber || notification.routeParams?.tagNumber || "";
+  const roNumber = notification.relatedRoNumber || notification.routeParams?.roNumber || "";
+  const title = notification.title || notification.eventType || "Alert";
+  const when = recordWhen(notification);
+
+  return `
+    <tr data-id="alert-${escapeHtml(notification.id)}">
+      <td>${escapeHtml(tag)}${roNumber ? ` · ${escapeHtml(roNumber)}` : ""}</td>
+      <td>Alert · ${escapeHtml(title)}</td>
+      <td>${escapeHtml(notification.createdByName || notification.requestedByName || "")}${when ? ` · ${escapeHtml(when)}` : ""}</td>
+      <td>${escapeHtml(notification.openedByName || notification.status || "")}</td>
+      <td>${escapeHtml(notification.message || "")}</td>
+      <td>${escapeHtml(notification.status || "active")}</td>
+      <td>${diagnosisButton("alert", notification.id)}</td>
+    </tr>
+  `;
+}
+
+function isOpenAlert(notification = {}) {
+  const status = String(notification.status || "").toLowerCase();
+  return status === "active" || status === "in_progress" || status === "open";
+}
+
 function renderLiveRow(request) {
   const owner = getOwner(request);
   const overdue = isOverdue(request);
@@ -556,13 +647,14 @@ function renderLiveRow(request) {
     <tr class="${rowClass}" data-id="${escapeHtml(request.id)}">
       <td>${escapeHtml(request.tagNumber || "")}${request.roNumber ? ` · ${escapeHtml(request.roNumber)}` : ""}</td>
       <td>${escapeHtml(request.title || request.requestType || "")}</td>
-      <td>${escapeHtml(request.requestedByName || "")}${request.createdAtMs ? ` · ${escapeHtml(formatClock(request.createdAtMs))}` : ""}</td>
+      <td>${escapeHtml(request.requestedByName || "")}${recordWhen(request) ? ` · ${escapeHtml(recordWhen(request))}` : ""}</td>
       <td>${escapeHtml(owner || "Unclaimed")}${takenAt(request) ? ` · ${escapeHtml(formatClock(takenAt(request)))}` : ""}</td>
       <td>${escapeHtml(lastActivity(request))}</td>
       <td>${escapeHtml(statusLabel(request, overdue))}</td>
       <td>
         <button type="button" class="small-button js-force-finish" data-id="${escapeHtml(request.id)}">Force Finish</button>
         <button type="button" class="small-button secondary js-cancel" data-id="${escapeHtml(request.id)}">Remove Request</button>
+        ${diagnosisButton("request", request.id)}
       </td>
     </tr>
     ${historyHtml}

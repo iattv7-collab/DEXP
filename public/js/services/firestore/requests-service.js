@@ -314,6 +314,11 @@ export async function markRequestInProgress(requestId) {
 
     updatedAt: serverTimestamp(),
     updatedAtMs: Date.now(),
+    history: arrayUnion({
+      action: "Opened",
+      by: session.displayName || session.email || "",
+      at: Date.now(),
+    }),
   });
 
   const requestSnap = await getDoc(requestRef);
@@ -524,27 +529,14 @@ export async function cancelRequest(request = {}) {
   if (!request?.id) {
     throw new Error("Missing request ID.");
   }
-  if (request.status === REQUEST_STATUS.IN_PROGRESS) {
-    const who = request.startedByName || "a valet";
-    throw new Error(
-      `${who} has this open. Wait for them to finish or cancel it first.`,
-    );
-  }
+  const wasInProgress = request.status === REQUEST_STATUS.IN_PROGRESS;
+  const holderId = String(request.startedBy || "").trim();
+  const holderName = request.startedByName || "the valet";
+  let liveRo = null;
 
   if (request.roId) {
     const roSnap = await getDoc(doc(db, "ros", request.roId));
-    const ro = roSnap.exists() ? roSnap.data() || {} : {};
-    const isArchived = String(ro.status || "").toLowerCase() === "archived";
-    const isPickedUp = Boolean(ro.pickedUpAtMs);
-    if (
-      String(ro.moveStatus || "") === "moving" &&
-      !isArchived &&
-      !isPickedUp
-    ) {
-      throw new Error(
-        `Tag ${ro.tagNumber || request.tagNumber || ""} is already moving. Cancel the move on Move & Locate first.`,
-      );
-    }
+    liveRo = roSnap.exists() ? roSnap.data() || {} : {};
   }
 
 
@@ -568,7 +560,23 @@ export async function cancelRequest(request = {}) {
   });
 
   if (request.roId) {
-    await updateRO(request.roId, buildClearedActiveRequestFields(), {
+    const updates = buildClearedActiveRequestFields();
+    const kind = String(
+      request.title || request.requestType || request.sourceModule || "",
+    ).toLowerCase();
+
+    if (
+      kind.includes("pickup") ||
+      kind.includes("pick up") ||
+      kind.includes("pickup-request")
+    ) {
+      updates.pickupStatus = "";
+      updates.pickupRequestedAtMs = null;
+      updates.pickupRequestedBy = "";
+      updates.pickupRequestedByName = "";
+    }
+
+    await updateRO(request.roId, updates, {
       module: "requests",
       eventType: "request_cancelled",
       message: request.title || "Request cancelled",
@@ -593,6 +601,43 @@ export async function cancelRequest(request = {}) {
       updatedAt: serverTimestamp(),
       updatedAtMs: Date.now(),
       updatedBy: session.uid,
+    });
+  }
+
+  if (request.roId && (wasInProgress || liveRo?.moveStatus === "moving")) {
+    await updateRO(
+      request.roId,
+      {
+        moveStatus: "",
+        moveStartedAt: null,
+        moveStartedBy: "",
+        moveStartedByUid: "",
+      },
+      {
+        skipAdvisorCheck: true,
+        module: "requests",
+        eventType: "vehicle_move_cancelled",
+        message: "Move cancelled because the request was removed",
+      },
+    );
+  }
+
+  if (wasInProgress && holderId && holderId !== session.uid) {
+    const tag = request.tagNumber || liveRo?.tagNumber || "";
+    const place = liveRo?.currentLocation || liveRo?.currentLocationArea || "";
+    await createNotificationRequest({
+      module: "requests",
+      eventType: "request_cancelled",
+      targetType: NOTIFICATION_TARGET_TYPE.USER,
+      targetUserId: holderId,
+      title: "Request cancelled",
+      message: place
+        ? `${request.title || "Request"} for tag ${tag} was cancelled. Return the vehicle to ${place}.`
+        : `${request.title || "Request"} for tag ${tag} was cancelled. Return the vehicle to where you picked it up.`,
+      relatedRoId: request.roId || "",
+      relatedRoNumber: request.roNumber || "",
+      relatedTagNumber: tag,
+      data: { cancelledByName: session.displayName || session.email || "", holderName },
     });
   }
 }

@@ -10,7 +10,7 @@ import {
   removeNotificationFromLive,
   removeRepairOrderFromLive,
   removeRequestFromLive,
-} from "/js/services/firestore/diagnosis-archive-service.js?v=20270101";
+} from "/js/services/firebase/diagnosis-archive-service.js?v=20270101d";
 
 protectRoute({
   allowedRoles: [ROLES.PLATFORM_ADMIN, ROLES.ADMIN, ROLES.MANAGER],
@@ -178,6 +178,7 @@ function renderArchive(rows) {
       card,
       "diagnosis-meta",
       [
+        row.kind,
         formatWhen(row.removedAtMs),
         row.removedByName,
         row.note,

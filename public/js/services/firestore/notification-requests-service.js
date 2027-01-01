@@ -12,6 +12,7 @@ import {
   query,
   runTransaction,
   serverTimestamp,
+  deleteDoc,
   setDoc,
   updateDoc,
   where,
@@ -411,6 +412,16 @@ export async function dismissNotificationRequest(notificationId) {
     NOTIFICATION_REQUESTS_COLLECTION,
     notificationId,
   );
+
+  const existing = await getDoc(notificationRef);
+
+  if (
+    existing.exists() &&
+    String(existing.data()?.eventType || "") === "waiter_alert"
+  ) {
+    await deleteDoc(notificationRef);
+    return;
+  }
 
   await updateDoc(notificationRef, {
     [`dismissedBy.${session.uid}`]: Date.now(),

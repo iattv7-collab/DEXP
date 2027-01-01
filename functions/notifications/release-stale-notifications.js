@@ -354,6 +354,8 @@ const releaseStaleNotifications = onSchedule(
       }
     }
 
+    await deleteStaleWaiterAlerts(firestore);
+
     console.log(
       `Created ${waiterNotificationsCreated} waiter notifications.`,
     );
@@ -383,6 +385,71 @@ function buildWaiterReminderMessage(
   }
 
   return `${identifiers.join(" · ")} is still marked as a waiter.`;
+}
+
+async function deleteStaleWaiterAlerts(firestore) {
+  const snap = await firestore
+    .collection("notificationRequests")
+    .where("eventType", "==", "waiter_alert")
+    .get();
+
+  const roCache = new Map();
+
+  async function stillWaiting(roId) {
+    if (!roId) {
+      return false;
+    }
+
+    if (roCache.has(roId)) {
+      return roCache.get(roId);
+    }
+
+    const roSnap = await firestore.collection("ros").doc(roId).get();
+    const ro = roSnap.exists ? roSnap.data() || {} : null;
+    const status = String(ro?.status || "").toLowerCase();
+    const waiting = Boolean(
+      ro &&
+        (ro.isWaiter || ro.customerWaiting) &&
+        !ro.readyCalled &&
+        status !== "ready called" &&
+        status !== "archived",
+    );
+
+    roCache.set(roId, waiting);
+    return waiting;
+  }
+
+  const newestByKey = new Map();
+
+  snap.docs.forEach((docSnap) => {
+    const data = docSnap.data() || {};
+    const key = String(
+      data.relatedRoId || data.relatedTagNumber || docSnap.id,
+    );
+    const at = Number(data.createdAtMs || 0);
+    const current = newestByKey.get(key);
+
+    if (!current || at >= current.at) {
+      newestByKey.set(key, { id: docSnap.id, at });
+    }
+  });
+
+  let deleted = 0;
+
+  for (const docSnap of snap.docs) {
+    const data = docSnap.data() || {};
+    const roId = String(data.relatedRoId || "").trim();
+    const waiting = await stillWaiting(roId);
+    const key = String(roId || data.relatedTagNumber || docSnap.id);
+    const keep = waiting && newestByKey.get(key)?.id === docSnap.id;
+
+    if (!keep) {
+      await docSnap.ref.delete();
+      deleted += 1;
+    }
+  }
+
+  console.log(`Deleted ${deleted} old waiter notifications.`);
 }
 
 module.exports = {
