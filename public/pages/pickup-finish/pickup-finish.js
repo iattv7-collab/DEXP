@@ -25,8 +25,8 @@ import {
   completeRequest,
   markRequestInProgress,
   releaseRequestInProgress,
-} from "/js/services/firestore/requests-service.js?v=20270101c";
-import { doc, updateDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
+} from "/js/services/firestore/requests-service.js?v=20270101d";
+import { doc, onSnapshot, updateDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 import { db } from "/js/services/firebase/firestore.js";
 import {
   resolveNotificationRequest,
@@ -52,9 +52,29 @@ let destination = null;
 let allROs = [];
 let groupedLocations = {};
 let moveRows = [];
+let removed = false;
+
+function watchForCancellation() {
+  if (!requestId) return;
+
+  onSnapshot(doc(db, "requests", requestId), (snap) => {
+    const data = snap.exists() ? snap.data() || {} : {};
+    if (removed || String(data.status || "") !== "cancelled") return;
+
+    removed = true;
+    const place = currentRO?.currentLocation || currentRO?.currentLocationArea || "";
+    const text = place
+      ? `This pickup was cancelled. Return the vehicle to ${place}.`
+      : "This pickup was cancelled. Return the vehicle to where you picked it up.";
+
+    card.hidden = true;
+    show(text);
+  });
+}
 
 window.addEventListener("dexp-session-ready", () => {
   renderAppHeader({ title: "Pickup Finish" });
+  watchForCancellation();
   loadFinish();
 });
 
@@ -122,6 +142,7 @@ function lotOptions(area) {
 }
 
 function renderCard() {
+  if (removed) return;
   const session = getSession();
   const moving = currentRO.moveStatus === "moving";
   const mine = currentRO.moveStartedByUid === session?.uid;
@@ -222,6 +243,7 @@ function renderCard() {
 }
 
 async function startMove() {
+  if (removed) return;
   const session = getSession();
   show("Starting...");
 

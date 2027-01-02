@@ -676,6 +676,13 @@ function renderNotificationTray(notifications = []) {
       );
       silenceNotificationAlert(notificationId);
       await handleDismissNotification(notification || { id: notificationId });
+
+      if (
+        isCancelNotice &&
+        window.location.pathname.includes("/pages/pickup-finish/")
+      ) {
+        window.location.href = "/pages/dashboard/index.html";
+      }
     });
   });
 
@@ -750,7 +757,7 @@ function renderDesktopPopups(notifications = []) {
           ? `<button type="button" class="dexp-notification-open" data-popup-open-id="${escapeHtml(item.id)}">Open</button>`
           : ""
         }
-          <button type="button" class="dexp-notification-open" data-popup-dismiss-id="${escapeHtml(item.id)}" style="margin-left:8px;">${["waiter_alert", "appointment_arrived"].includes(String(item.eventType || "").trim()) ? "OK" : "Hide"}</button>
+          <button type="button" class="dexp-notification-open" data-popup-dismiss-id="${escapeHtml(item.id)}" style="margin-left:8px;"> ${["waiter_alert", "appointment_arrived", "request_cancelled"].includes(String(item.eventType || "").trim()) ? "OK" : "Hide"}  </button>
         </div>
       </div>
     `,
@@ -791,7 +798,10 @@ function renderDesktopPopups(notifications = []) {
         currentVisibleNotifications.filter((item) => popupNotificationIds.has(item.id)),
       );
 
-      if (isRequestAlert) {
+      const isCancelNotice =
+        String(notification?.eventType || "").trim() === "request_cancelled";
+
+      if (isRequestAlert && !isCancelNotice) {
         return;
       }
 

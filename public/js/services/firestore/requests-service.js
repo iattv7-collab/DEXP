@@ -529,15 +529,28 @@ export async function cancelRequest(request = {}) {
   if (!request?.id) {
     throw new Error("Missing request ID.");
   }
-  const wasInProgress = request.status === REQUEST_STATUS.IN_PROGRESS;
-  const holderId = String(request.startedBy || "").trim();
-  const holderName = request.startedByName || "the valet";
+  const freshSnap = await getDoc(doc(db, REQUESTS_COLLECTION, request.id));
+  const fresh = freshSnap.exists() ? freshSnap.data() || {} : {};
   let liveRo = null;
+  const roId = request.roId || fresh.roId || "";
 
-  if (request.roId) {
-    const roSnap = await getDoc(doc(db, "ros", request.roId));
+  if (roId) {
+    const roSnap = await getDoc(doc(db, "ros", roId));
     liveRo = roSnap.exists() ? roSnap.data() || {} : {};
   }
+
+  const wasInProgress =
+    fresh.status === REQUEST_STATUS.IN_PROGRESS ||
+    request.status === REQUEST_STATUS.IN_PROGRESS ||
+    liveRo?.moveStatus === "moving";
+  const holderId = String(
+    fresh.startedBy || request.startedBy || liveRo?.moveStartedByUid || "",
+  ).trim();
+  const holderName =
+    fresh.startedByName ||
+    request.startedByName ||
+    liveRo?.moveStartedBy ||
+    "the valet";
 
 
   const requestRef = doc(db, REQUESTS_COLLECTION, request.id);
