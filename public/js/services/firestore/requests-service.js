@@ -635,24 +635,6 @@ export async function cancelRequest(request = {}) {
     );
   }
 
-  if (wasInProgress && holderId && holderId !== session.uid) {
-    const tag = request.tagNumber || liveRo?.tagNumber || "";
-    const place = liveRo?.currentLocation || liveRo?.currentLocationArea || "";
-    await createNotificationRequest({
-      module: "requests",
-      eventType: "request_cancelled",
-      targetType: NOTIFICATION_TARGET_TYPE.USER,
-      targetUserId: holderId,
-      title: "Request cancelled",
-      message: place
-        ? `${request.title || "Request"} for tag ${tag} was cancelled. Return the vehicle to ${place}.`
-        : `${request.title || "Request"} for tag ${tag} was cancelled. Return the vehicle to where you picked it up.`,
-      relatedRoId: request.roId || "",
-      relatedRoNumber: request.roNumber || "",
-      relatedTagNumber: tag,
-      data: { cancelledByName: session.displayName || session.email || "", holderName },
-    });
-  }
 }
 
 export function watchDealerRequests(callback) {

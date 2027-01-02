@@ -35,7 +35,7 @@ import {
   sendMoveForDiagnosis,
   sendNotificationForDiagnosis,
   sendRequestForDiagnosis,
-} from "/js/services/firebase/diagnosis-archive-service.js?v=20270101g";
+} from "/js/services/firebase/diagnosis-archive-service.js?v=20270101e";
 import { pickDateTimeMs } from "/js/shared/date-time-picker.js";
 
 protectRoute({

@@ -25,7 +25,7 @@ import {
   completeRequest,
   markRequestInProgress,
   releaseRequestInProgress,
-} from "/js/services/firestore/requests-service.js?v=20270101d";
+} from "/js/services/firestore/requests-service.js?v=20270101e";
 import { doc, onSnapshot, updateDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 import { db } from "/js/services/firebase/firestore.js";
 import {
@@ -69,6 +69,8 @@ function watchForCancellation() {
 
     card.hidden = true;
     show(text);
+    window.alert(text);
+    window.location.href = "/pages/dashboard/index.html";
   });
 }
 
