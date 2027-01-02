@@ -204,7 +204,11 @@ function renderCard() {
 
   let action = "";
   if (moving && !mine) {
-    action = `<p>Already being moved by ${escapeHtml(currentRO.moveStartedBy || "another user")}.</p>`;
+    const name = currentRO.moveStartedBy || "another valet";
+    card.hidden = true;
+    window.alert(`Already in progress by ${name}.`);
+    window.location.href = "/pages/dashboard/index.html";
+    return;
   } else {
     action = `<button id="pickupCancelMove" type="button" class="small-button secondary">Cancel</button>`;
   }
@@ -253,9 +257,9 @@ async function startMove() {
     const fresh = (await getRO(currentRO.id)) || currentRO;
 
     if (fresh.moveStatus === "moving" && fresh.moveStartedByUid !== session?.uid) {
-      show(`Already being moved by ${fresh.moveStartedBy || "another user"}.`);
-      currentRO = fresh;
-      renderCard();
+      const name = fresh.moveStartedBy || "another valet";
+      window.alert(`Already in progress by ${name}.`);
+      window.location.href = "/pages/dashboard/index.html";
       return;
     }
 

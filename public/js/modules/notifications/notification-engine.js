@@ -10,7 +10,7 @@ import {
   releaseStaleOpenedNotificationRequest,
   resolveNotificationRequest,
   resolveNeedByLateIfDone,
-} from "../../services/firestore/notification-requests-service.js";
+} from "../../services/firestore/notification-requests-service.js?v=20270102a";
 
 import { acknowledgeAppointmentArrived } from "../../services/firestore/appointments-service.js";
 import { isAppointmentArrivedNotification } from "./types/appointment-arrived.js";
@@ -659,10 +659,20 @@ function renderNotificationTray(notifications = []) {
       try {
         await openNotificationRequest(notificationId);
       } catch (error) {
-        if (!String(error?.message || "").includes("already opened")) {
-          console.error(error);
+        const message = String(error?.message || "");
+        if (
+          message.includes("Already in progress") ||
+          message.includes("already opened")
+        ) {
+          window.alert(
+            message.includes("Already in progress")
+              ? message
+              : "This move is already in progress.",
+          );
           return;
         }
+        console.error(error);
+        return;
       }
       window.location.href = buildNotificationRoute(notification);
     });
@@ -776,10 +786,20 @@ function renderDesktopPopups(notifications = []) {
       try {
         await openNotificationRequest(notificationId);
       } catch (error) {
-        if (!String(error?.message || "").includes("already opened")) {
-          console.error(error);
+        const message = String(error?.message || "");
+        if (
+          message.includes("Already in progress") ||
+          message.includes("already opened")
+        ) {
+          window.alert(
+            message.includes("Already in progress")
+              ? message
+              : "This move is already in progress.",
+          );
           return;
         }
+        console.error(error);
+        return;
       }
       window.location.href = buildNotificationRoute(notification);
     });

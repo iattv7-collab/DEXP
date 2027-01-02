@@ -257,7 +257,8 @@ export async function openNotificationRequest(notificationId) {
     const notification = snapshot.data();
 
     if (notification.openedBy && notification.openedBy !== session.uid) {
-      throw new Error("Notification already opened.");
+      const name = notification.openedByName || "another valet";
+      throw new Error(`Already in progress by ${name}.`);
     }
 
     transaction.update(notificationRef, {

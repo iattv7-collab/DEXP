@@ -352,21 +352,38 @@ async function findVehicle() {
     }
   }
 
+  const taken = await claimOpenRequest();
+  if (taken) return;
+
   clearMessage();
   renderResult(ro);
   resultEl.classList.remove("hidden");
   updateFinishState();
-  claimOpenRequest();
   if (searchButton) searchButton.disabled = !searchInput.value.trim();
 }
 
-function claimOpenRequest() {
+async function claimOpenRequest() {
   releaseStarted = false;
   claimHeld = Boolean(activeRequestId || activeNotificationId);
   if (activeNotificationId) {
-    openNotificationRequest(activeNotificationId).catch((error) => {
+    try {
+      await openNotificationRequest(activeNotificationId);
+    } catch (error) {
+      const message = String(error?.message || "");
+      if (
+        message.includes("Already in progress") ||
+        message.includes("already opened")
+      ) {
+        window.alert(
+          message.includes("Already in progress")
+            ? message
+            : "This move is already in progress.",
+        );
+        window.location.href = "/pages/dashboard/index.html";
+        return true;
+      }
       console.error("Could not open notification.", error);
-    });
+    }
   }
   if (activeRequestId) {
     markRequestInProgress(activeRequestId).catch((error) => {
@@ -381,6 +398,7 @@ function claimOpenRequest() {
       }),
     }).catch(() => { });
   }
+  return false;
 }
 
 async function releaseOpenClaim() {
