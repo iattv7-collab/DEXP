@@ -39,9 +39,10 @@ import {
   releaseRequestInProgress,
   markRequestInProgress,
   watchActiveRequests,
-} from "/js/services/firestore/requests-service.js?v=16";
+} from "/js/services/firestore/requests-service.js?v=17";
 import {
   doc,
+  onSnapshot,
   updateDoc,
   arrayUnion,
 } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
@@ -51,7 +52,7 @@ import {
   releaseNotificationRequest,
   openNotificationRequest,
   markNotificationInProgress,
-} from "/js/services/firestore/notification-requests-service.js?v=17";
+} from "/js/services/firestore/notification-requests-service.js?v=18";
 
 import { showWorking, clearWorking } from "/js/shared/working.js";
 
@@ -866,6 +867,27 @@ function loadRouteParams() {
     searchButton.disabled = false;
     setTimeout(findVehicle, 300);
   }
+  watchForCancellation();
+}
+
+function watchForCancellation() {
+  if (!activeRequestId) return;
+
+  onSnapshot(doc(db, "requests", activeRequestId), (snap) => {
+    const data = snap.exists() ? snap.data() || {} : {};
+    if (String(data.status || "") !== "cancelled") return;
+
+    claimHeld = false;
+    const place = currentRO
+      ? formatAreaLot(getROArea(currentRO), getROLot(currentRO))
+      : "";
+    window.alert(
+      place
+        ? `This request was cancelled. Return the vehicle to ${place}.`
+        : "This request was cancelled. Return the vehicle to where you picked it up.",
+    );
+    window.location.href = "/pages/dashboard/index.html";
+  });
 }
 
 window.addEventListener("pagehide", () => {

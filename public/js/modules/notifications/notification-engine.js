@@ -555,7 +555,7 @@ function getVisibleNotifications(requests = [], session) {
       return false;
     }
 
-    if (item.openedBy && item.openedBy !== session.uid) {
+    if (item.openedBy) {
       return false;
     }
 

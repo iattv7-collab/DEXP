@@ -16,7 +16,7 @@ import {
 
 import {
   startNotificationEngine
-} from "../modules/notifications/notification-engine.js?v=6";
+} from "../modules/notifications/notification-engine.js?v=7";
 
 import {
   registerCurrentDeviceForNotifications

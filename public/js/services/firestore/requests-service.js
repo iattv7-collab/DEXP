@@ -354,6 +354,20 @@ export async function releaseRequestInProgress(requestId) {
   }
 
   const requestRef = doc(db, REQUESTS_COLLECTION, requestId);
+  const existingSnap = await getDoc(requestRef);
+
+  if (!existingSnap.exists()) {
+    return;
+  }
+
+  const existing = existingSnap.data() || {};
+
+  if (
+    existing.status === REQUEST_STATUS.COMPLETED ||
+    existing.status === REQUEST_STATUS.CANCELLED
+  ) {
+    return;
+  }
 
   await updateDoc(requestRef, {
     status: REQUEST_STATUS.ACTIVE,

@@ -327,6 +327,16 @@ export async function releaseNotificationRequest(notificationId) {
     NOTIFICATION_REQUESTS_COLLECTION,
     notificationId,
   );
+  const existingSnap = await getDoc(notificationRef);
+  const existingStatus = String(existingSnap.data()?.status || "");
+
+  if (
+    !existingSnap.exists() ||
+    existingStatus === NOTIFICATION_STATUS.EXPIRED ||
+    existingStatus === NOTIFICATION_STATUS.RESOLVED
+  ) {
+    return;
+  }
 
   await updateDoc(notificationRef, {
     status: NOTIFICATION_STATUS.ACTIVE,
